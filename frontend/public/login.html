@@ -1,0 +1,24 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <link rel = "stylesheet" type="text/css" href="/static/style.css">
+    <title>登录</title>
+</head>
+<body>
+    <div class = "top_style">
+        <form action="/login" method="post">
+            <div style="color : red">{{ error }}</div>
+            <br>
+            <label for="username">username</label>
+            <input type = "text" name = "username" id = "username">
+            <br>
+            <label for="password">password</label>
+            <input type = "password" name = "password" id = "password">
+            <br><br>
+            <input type = "submit">
+        </form>
+    </div>
+
+</body>
+</html>

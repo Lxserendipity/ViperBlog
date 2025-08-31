@@ -1,0 +1,50 @@
+#vue
+logs
+*.log
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+lerna-debug.log*
+
+node_modules
+dist
+dist-ssr
+*.local
+
+# Editor directories and files
+!.vscode/extensions.json
+.vscode/settings.json
+.vscode/tasks.json
+.DS_Store
+*.suo
+*.ntvs*
+*.njsproj
+*.sln
+*.sw?
+
+# 忽略 Python 的字节码文件
+*.pyc
+
+# 忽略日志文件
+*.log
+
+# 忽略 SQLite 数据库文件
+*.db
+
+# 忽略 IDE 自动生成的文件和文件夹
+.vscode/
+.idea/
+
+# 忽略 Web 服务器生成的文件夹
+__pycache__/
+
+# 忽略 Visual Studio Code 的工作区文件
+*.code-workspace
+
+# 忽略 Visual Studio Code 的配置文件
+.vscode/settings.json
+.vscode/tasks.json
+.idea/
+.venv/
+node_modules
