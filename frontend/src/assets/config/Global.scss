@@ -1,0 +1,5 @@
+// @use "../config/bem.scss" as *;
+// @use "../styles/base/function.scss" as *;
+
+@forward "../config/bem.scss";
+@forward "../styles/base/function.scss";

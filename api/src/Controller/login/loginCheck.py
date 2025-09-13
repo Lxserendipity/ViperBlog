@@ -9,7 +9,7 @@ def login():
     data = request.get_json()
     username = data.get("username")
     password = data.get("password")
-
+    print(username,password)
     ##检查输入用户信息
     if not username or not password:
         return Res.response(400,"Missing required parameters",None),400
