@@ -1,11 +1,10 @@
 import { createWebHistory, createRouter, type RouteRecordRaw } from "vue-router";
 
-const routes:Array<RouteRecordRaw> = [
-    {
-        path:'/login',
-        component: () => import('../views/Login.vue')
-    }
+
+const routes: Array<RouteRecordRaw> = [
+    
 ]
+
 const router = createRouter({
     history: createWebHistory(),
     routes

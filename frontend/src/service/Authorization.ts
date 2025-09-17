@@ -1,0 +1,109 @@
+export interface UserInput {
+    username?: string
+    email: string
+    password: string
+    passwordAuth?: string
+    agreement?: boolean
+}
+export interface ValidationError{
+    msgType:string
+    Title:string
+    Text:string
+}
+function validateEmail(email: string) {
+    if (!email || email.trim() === '') {
+        return '邮箱地址不能为空'
+    }
+
+    if (/\s/.test(email)) {
+        return '邮箱地址不能包含空格'
+    }
+
+    const emailRegex = /^[^\s@]+@[^\s@]+\.[^\s@]+$/
+    if (!emailRegex.test(email)) {
+        return '请输入有效的邮箱地址'
+    }
+    return null
+}
+
+export function validatePassword(password: string){
+    if (!password || password.trim() === '') {
+        return '密码不能为空'
+    }
+    if(password.length<6){
+        return '密码不能少于6位'
+       
+    }
+    const allowedChars = /^[a-zA-Z0-9_]+$/
+    if (!allowedChars.test(password)) {
+        return '密码只能包含大写字母（A-Z）、小写字母（a-z）、数字（0-9）和下划线（_），不能包含特殊字符（如*&^%%$#@!）'
+        
+    }
+    const hasLetter = /[a-zA-Z]/.test(password)
+    const hasNumber = /\d/.test(password)
+    if (!hasLetter || !hasNumber) {
+        return  '密码必须同时包含字母和数字'
+    }
+    return null
+}
+
+export function validateUsername(username: string){
+    if (!username || username.trim() === '') {
+        return '用户名不能为空'
+    }
+
+    if (username.length < 3) {
+        return '用户名至少需要3个字符'
+    }
+
+    const validChars = /^[a-zA-Z0-9_]+$/
+    if (!validChars.test(username)) {
+        return '用户名只能包含字母、数字和下划线，不能包含特殊字符或空格'
+    }
+    return null
+}
+
+export function validateInput(input: UserInput): ValidationError | undefined{
+    if(input.agreement != undefined && input.agreement == false)
+    {
+        return {
+            msgType : 'Warning', 
+            Title : '服务协议及隐私保护', 
+            Text : '为了更好地保护您的信息安全，请您阅读并同意《用户协议》和《隐私政策》'
+        };
+    }
+    const emailErrorInfo = validateEmail(input.email);
+    if(emailErrorInfo){
+        return {
+            msgType : 'Warning', 
+            Title : '邮箱格式错误', 
+            Text : emailErrorInfo
+        }
+    }
+    const passwordErrorInfo = validatePassword(input.password);
+    if(passwordErrorInfo){
+        return {
+            msgType : 'Warning', 
+            Title : '密码格式错误', 
+            Text : passwordErrorInfo
+        };
+    }
+    if (input.username != undefined) {
+        const usernameErrorInfo = validateUsername(input.username);
+        if(usernameErrorInfo){
+            return {
+                msgType : 'Warning', 
+                Title : '用户名格式错误', 
+                Text : usernameErrorInfo
+            };
+        }  
+    }
+
+    if (input.passwordAuth != undefined && input.password != input.passwordAuth) {
+        return {
+            msgType : 'Warning', 
+            Title : '请检查您的密码', 
+            Text : '两次输入的密码不一致'
+        };
+    }
+}

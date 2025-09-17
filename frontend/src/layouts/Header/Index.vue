@@ -1,24 +1,20 @@
 <template>
-    <div class = "cs-header">
-        <div :class="['cs-hamburger', { active: is_click },'cs-header__hbg']" @click="click_humburger">
+    <div class = "cs-header border-b-2 border-gray-300 shadow-2xl">
+        <div :class="['cs-hamburger', { active: is_click },'cs-header__hbg']" @click="$emit('click_hbg')">
             <div></div>
             <div></div>
             <div></div>
         </div>
         <div class = "cs-header__title">Header</div>
-        
+        <div class = "cs-header__user">
+
+        </div>
     </div>
 </template>
 <script setup lang="ts">
-import {ref} from 'vue'
 
-const emit = defineEmits(['click_hbg']);
-const is_click = ref(false);
-
-function click_humburger(){
-    is_click.value = !is_click.value;
-    emit('click_hbg',is_click)
-}
+defineProps<{is_click : Boolean}>()
+defineEmits(['click_hbg']);
 </script>
 
 <style scoped lang = 'scss'>
@@ -27,17 +23,18 @@ function click_humburger(){
         display: flex;
         flex-direction: row;
         align-items: center;
-        // position:relative;
-        background-color: rgb(255, 255, 255);
-        border-bottom: solid 1px;
+        box-sizing: border-box;
+        // background-color: #F7F9F9;
         width: 100%;
         height: 100%;
         @include e(hbg){
             margin: 15px;
+            z-index: 30;
         }
         @include e(title)
         {
-            z-index: 13;
+            z-index: 30;
         }
     }
 </style>
+

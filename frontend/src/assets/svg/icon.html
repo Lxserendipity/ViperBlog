@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Document</title>
+</head>
+
+<body>
+
+
+
+    <!-- 关闭图标 -->
+    <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+        stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7">
+        <line x1="18" y1="6" x2="6" y2="18" />
+        <line x1="6" y1="6" x2="18" y2="18" />
+    </svg>
+
+    <!-- 错误图标 -->
+    <svg width="128" height="128" viewBox="1 -1 60 60" xmlns="http://www.w3.org/2000/svg" class=' w-32 h-32 m-64'>
+        <defs>
+            <filter id="errorShadow" x="-30%" y="-30%" width="200%" height="200%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#F44336" flood-opacity="0.4" />
+            </filter>
+        </defs>
+        <g transform="translate(0, -4)">
+            <line x1="18" y1="18" x2="46" y2="46" stroke="#F44336" stroke-width="6" stroke-linecap="round"
+                filter="url(#errorShadow)" />
+            <line x1="46" y1="18" x2="18" y2="46" stroke="#F44336" stroke-width="6" stroke-linecap="round"
+                filter="url(#errorShadow)" />
+        </g>
+    </svg>
+    <!-- 通过图标 -->
+    <svg width="128" height="128" viewBox="1 -1 60 60" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <filter id="successShadow" x="-30%" y="-30%" width="200%" height="200%">
+                <feDropShadow dx="0" dy="2" stdDeviation="3" flood-color="#4CAF50" flood-opacity="0.4" />
+            </filter>
+        </defs>
+        <polyline points="18,34 28,44 48,16" fill="none" stroke="#4CAF50" stroke-width="6" stroke-linecap="round"
+            stroke-linejoin="round" filter="url(#successShadow)" />
+    </svg>
+    <!-- 警告图标 -->
+    <svg width="128" height="128" viewBox="-4 0 70 70" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <filter id="warningShadow" x="-30%" y="-30%" width="200%" height="200%">
+                <feDropShadow dx="0" dy="3" stdDeviation="5" flood-color="#FFD54F" flood-opacity="0.5" />
+            </filter>
+        </defs>
+        <path
+            d="M32 10 C33 10, 34 11, 35 13 L58 54 C59 56, 58 58, 56 58 H8 C6 58, 5 56, 6 54 L29 13 C30 11, 31 10, 32 10 Z"
+            fill="#FFD54F" filter="url(#warningShadow)" />
+        <line x1="32" y1="24" x2="32" y2="41" stroke="#212121" stroke-width="5" stroke-linecap="round" />
+        <circle cx="32" cy="50" r="2.5" fill="#212121" />
+    </svg>
+    <!-- 信息图标 -->
+    <svg width="128" height="128" viewBox="-8 -8 80 80" xmlns="http://www.w3.org/2000/svg">
+        <defs>
+            <filter id="infoShadow" x="-30%" y="-30%" width="200%" height="200%">
+                <feDropShadow dx="0" dy="2" stdDeviation="5" flood-color="#3B82F6" flood-opacity="0.5" />
+            </filter>
+        </defs>
+        <circle cx="32" cy="32" r="28" fill="#3B82F6" filter="url(#infoShadow)" />
+        <circle cx="32" cy="19" r="3.5" fill="white" />
+        <rect x="29" y="27" width="6" height="25" rx="3" fill="white" />
+    </svg>
+
+
+</body>
+
+</html>
