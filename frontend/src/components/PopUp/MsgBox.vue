@@ -69,6 +69,12 @@
             <div class="flex-1">
                 <h3 class="text-sm font-semibold text-red-700">{{ msgTitle }}</h3>
                 <p class="text-sm text-gray-600 mt-1">{{ msgText }}</p>
+                <div class = "flex place-items-center gap-4 mt-3">
+                     <button type="button" v-if="msgButton1Content!=''" @click = "Swc.isMsgBoxButton1Click = true"
+                    class="h-7 cursor-pointer rounded-md border border-gray-200 hover:bg-gray-50 transition w-13">{{msgButton1Content}}</button>
+                     <button type="button" v-if="msgButton2Content!=''" @click = "Swc.isMsgBoxButton2Click = true"
+                    class="h-7 cursor-pointer rounded-md border border-gray-200 hover:bg-gray-50 transition w-13">{{msgButton2Content}}</button>
+                </div>
             </div>
         </div>
     </div>
@@ -91,6 +97,8 @@ const iconClass = ref("")
 //为了动画同步，消息不和全局状态使用一个变量
 const msgTitle = ref("")
 const msgText = ref("")
+const msgButton1Content = ref("");
+const msgButton2Content = ref("");
 //setTimeout ID
 let timer: number | undefined
 let timerExit: number | undefined
@@ -105,6 +113,11 @@ function box_exit() {
         boxVisable.value = false;
         Swc.closeMsgBox();//避免直接操作全局状态塞状态action里了
         msgStyle.value = '';
+        msgTitle.value = '';
+        msgText.value = '';
+        iconClass.value = '';
+        msgButton1Content.value = '';
+        msgButton2Content.value = '';
     }, 500)
 
 }
@@ -131,6 +144,8 @@ function box_enter() {
     }
     msgText.value = Swc.msgBoxText;
     msgTitle.value = Swc.msgBoxTitle;
+    msgButton1Content.value = Swc.msgBoxButton1Content;
+    msgButton2Content.value = Swc.msgBoxButton2Content;
     //弹出盒体和动画
     boxVisable.value = true;
     Animate.value = 'animate-fade-in';

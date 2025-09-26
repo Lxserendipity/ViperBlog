@@ -1,4 +1,5 @@
 export const Names = {
-    swc : 'SWC'
-
+    swc : 'SWC',
+    user_info:'USERINFO',
+    page_control:'PAGE'
 }as const

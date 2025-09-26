@@ -1,24 +1,21 @@
-from flask import Flask, request, session
-from dataBaseOperation.database import checkToken
-import Response as Res
+import jwt
+from flask import Flask, request, session, jsonify
+from Response import response as res
+from Token.Token import check_token
+
 
 def interceptor():
-    token = session.get('token')
+    Token = request.cookies.get('Token')
     path = request.path
-    if path.startswith ('/login'):
-        tokenAccepted = checkToken(token)
-        if tokenAccepted:
-            return Res.response(302, "Already login", None), 302
+    if path.startswith('/UserOp'):
+        if Token:
+            try:
+                check_token(Token)
+            except jwt.InvalidTokenError:
+                print("Pass Interceptor")
+                return None
+            print("User Already Login")
+            return res(100108,'User Already Login'),409
         else:
-            ##token过期
-            if token:
-                session[token] = ''
-            return
-    else :
-        print('a>')
-        if not token:
-            return Res.response(401, "Unauthorized", None), 401
-        tokenAccepted = checkToken(token)
-        if not tokenAccepted:
-            return Res.response(401, "Invalid token", None), 401
-        return
+            return None
+    return None

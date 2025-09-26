@@ -18,8 +18,8 @@
 </template>
 
 <script setup lang="ts">
-import Menu from './Menu/Index.vue'
-import Header from './Header/Index.vue'
+import Menu from './Menu.vue'
+import Header from './Header.vue'
 import {ref, reactive, Transition} from 'vue'
 const is_click = ref(false);
 

@@ -59,7 +59,7 @@ function submit(){
             <div class = "btnn">
                 <input class="btn btn-light" type = "submit" name = "注册"></input>
                 <span class = "lesss">已有帐号？</span>
-                <!-- <button @click="dump('login')" type="button" class="btn btn-light">登录</button> -->
+                <!-- <button @click="dump('UserOp')" type="button" class="btn btn-light">登录</button> -->
             </div>
         </form>
         

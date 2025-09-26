@@ -4,7 +4,7 @@
       <div class="text-xl font-medium leading-relaxed">欢迎回来</div>
       <div class="text-gray-500 text-sm w-80 mb-5">失之东隅，收之桑榆。完成验证以重置密码。</div>
     </div>
-    <button @click="toPage('')" class="absolute top-8 right-8 hover:scale-110 active:scale-95 transition">
+    <button @click="toPage('')" class="absolute top-8 right-8 cursor-pointer hover:scale-110 active:scale-95 transition">
       <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
         stroke-linecap="round" stroke-linejoin="round" class="w-7 h-7">
         <line x1="18" y1="6" x2="6" y2="18" />
@@ -21,7 +21,7 @@
                                 focus:border-gray-900 focus:outline-none focus:ring-2 focus:ring-gray-900/10 transition" />
           <button type="button" 
                   class="h-[75%] flex items-center justify-center absolute p-1.5 pt-[7px] right-1.5
-                      rounded-lg text-white text-sm bg-gray-900
+                      rounded-lg text-white text-sm bg-gray-900 cursor-pointer
                       hover:bg-gray-800 tranisition hover:shadow-lg hover:scale-102 active:scale-98 duration-150
                       disabled:bg-gray-300 disabled:hover:shadow-none disabled:hover:scale-100"
                    @click="sendCode" :disabled="isSendCode">
@@ -31,10 +31,10 @@
       </div>
       <!-- 登录按钮 -->
       <div>
-        <button type="submit" class="w-full h-10 rounded-xl bg-gray-900 text-white
+        <button type="submit" class="w-full h-10 rounded-xl bg-gray-900 text-white cursor-pointer
                                                 hover:bg-gray-800 active:scale-95 hover:scale-105 transform duration-250 ease-in-out
                                                 focus:bg-gray-900 focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 transition
-                                                hover:shadow-xl focus:shadow:lg mt-5">
+                                                hover:shadow-xl focus:shadow:lg mt-5 ">
           继续
         </button>
       </div>
@@ -49,9 +49,9 @@
 
     <div class="grid grid-cols-2 gap-3">
       <button @click="toPage('Login')" type="button"
-        class="h-10 rounded-lg border border-gray-200 hover:bg-gray-50 transition">登录</button>
+        class="h-10 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition">登录</button>
       <button @click="toPage('Register')" type="button"
-        class="h-10 rounded-lg border border-gray-200 hover:bg-gray-50 transition">注册</button>
+        class="h-10 rounded-lg border border-gray-200 cursor-pointer hover:bg-gray-50 transition">注册</button>
     </div>
   </div>
 </template>
@@ -59,7 +59,7 @@
 <script setup lang="ts">
 import { ref } from 'vue';
 import { useSwcStore } from '../../../store'
-import { validateInput } from '../../service/Authorization';
+import { validateInput } from '../../service/UserAuthorization';
 
 const Swc = useSwcStore();
 

@@ -3,6 +3,12 @@ from xmlrpc.client import Boolean
 
 import pymysql
 from dbutils.pooled_db import PooledDB
+from flask import g
+from pydantic import UUID4
+from requests import session
+from sqlalchemy import Column, String, create_engine
+from sqlalchemy.orm import declarative_base, sessionmaker
+from Response import response
 
 pool = PooledDB (
     blocking=True,
@@ -24,45 +30,71 @@ UserTable = {
     "password" : "password",
     "token" : "token"
 }
+Base = declarative_base()
 
-def checkUser(username):
-    conn = pool.connection()
-    cursor = conn.cursor()
-    sql = "SELECT * FROM "+ UserTable["tableName"] +" WHERE "+UserTable["username"]+" = %s"
-    cursor.execute(sql,[username])
-    result = cursor.fetchone()
-    cursor.close()
-    conn.close()
-    return result
+class User(Base):
+    __tablename__ = 'user_info'
+    UUID = Column(String(36),nullable=False)
+    Email = Column(String(25),primary_key=True,nullable=False)
+    Username = Column(String(15),nullable=False)
+    Password = Column(String(25),nullable=False)
+    Character = Column(String(10),nullable=False)
+    # LastLoginTime = Column(DataTime)
 
-def Register(username, password):
-    conn = pool.connection()
-    cursor = conn.cursor()
-    token = uuid.uuid4()
-    sql = "INSERT INTO " + UserTable["tableName"] +" ("+UserTable["username"]+","+UserTable["password"]+","+UserTable["token"]+") VALUES (%s, %s, %s)"
-    cursor.execute(sql,[username,password,token])
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return token
+engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/Blog')
+Session = sessionmaker(bind=engine)()
 
-def changeToken(username):
-    conn = pool.connection()
-    cursor = conn.cursor()
-    token = uuid.uuid4()
-    sql = "UPDATE " + UserTable["tableName"] + " SET "+UserTable["token"]+" = %s WHERE username = %s"
-    cursor.execute(sql, [token,username])
-    conn.commit()
-    cursor.close()
-    conn.close()
-    return token
 
-def checkToken(token):
-    conn = pool.connection()
-    cursor = conn.cursor()
-    sql = "SELECT * FROM "+ UserTable["tableName"] +" WHERE "+UserTable["token"]+" = %s"
-    cursor.execute(sql, [token])
-    result = cursor.fetchone()
-    cursor.close()
-    conn.close()
-    return result
+Base.metadata.create_all(engine)
+
+class UserNotFoundError(Exception):
+    pass
+class UserAlreadyRegister(Exception):
+    pass
+class UserPasswordError(Exception):
+    pass
+class UnknownDatabaseError(Exception):
+    pass
+
+def create_user(email,username,password):
+    Exist = Session.query(User).filter(User.Email==email).first()
+    print (email,username,password,Exist)
+    if Exist:
+        raise UserAlreadyRegister
+    try:
+        new_user = User(Username = username, Email=email, Password=password, UUID=str(uuid.uuid4()),Character='User')
+        Session.add(new_user)
+        Session.commit()
+    except Exception as e:
+        print(e)
+        Session.rollback()
+        raise UnknownDatabaseError
+    Session.commit()
+    Session.close()
+
+
+def user_login_check(email,password):
+    userQuery = Session.query(User).filter(User.Email==email).first()
+    print("DataBase")
+    if not userQuery:
+        raise UserNotFoundError
+    else:
+        if userQuery.Password!=password:
+            raise UserPasswordError
+    g.userInfo = {
+        'username' : userQuery.Username,
+        'password' : userQuery.Password,
+        'email':userQuery.Email,
+        'character':userQuery.Character,
+        'UUID':userQuery.UUID
+    }
+
+def get_user_info(uuid):
+    userQuery = Session.query(User).filter(User.UUID==uuid).first()
+    print("get_user_info")
+    g.userInfo = {
+        'username' : userQuery.Username,
+        'email':userQuery.Email,
+        'character':userQuery.Character,
+        'UUID':userQuery.UUID
+    }

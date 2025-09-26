@@ -34,6 +34,10 @@ export function validatePassword(password: string){
         return '密码不能少于6位'
        
     }
+    if(password.length<6){
+        return '密码长度不能超过25位'
+       
+    }
     const allowedChars = /^[a-zA-Z0-9_]+$/
     if (!allowedChars.test(password)) {
         return '密码只能包含大写字母（A-Z）、小写字母（a-z）、数字（0-9）和下划线（_），不能包含特殊字符（如*&^%%$#@!）'
@@ -55,7 +59,9 @@ export function validateUsername(username: string){
     if (username.length < 3) {
         return '用户名至少需要3个字符'
     }
-
+    if (username.length > 15) {
+        return '用户名最多不能超过15个字符'
+    }
     const validChars = /^[a-zA-Z0-9_]+$/
     if (!validChars.test(username)) {
         return '用户名只能包含字母、数字和下划线，不能包含特殊字符或空格'
@@ -106,4 +112,5 @@ export function validateInput(input: UserInput): ValidationError | undefined{
             Text : '两次输入的密码不一致'
         };
     }
+    // return undefined;
 }
