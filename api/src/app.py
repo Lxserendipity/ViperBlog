@@ -1,31 +1,21 @@
 from flask import Flask
-from flask_cors import CORS
-import Interceptor
-import OpenSSL
-
-
-
+from middleware import register_middleware
+from routes import register_blueprint
 
 def create_app():
     app = Flask(__name__)
-    CORS(app,supports_credentials=True,origins=["http://localhost:5173"])
 
-    app.config['SECRET_KEY'] = 'kveqbkjbbui93r99f'
-    app.before_request(Interceptor.interceptor)
+    app.config['SECRET_KEY'] = 'WoAiTaoYueXiang20061025'
 
-    from Controller.UserOp.loginCheck import login_bp
-    from Controller.UserOp.register import register_bp
-    from Controller.UserOp.CheckLoginStore import CheckLoginStore_bp
-    from Controller.UserOp.Logout import Logout_bp
+    register_blueprint(app)
+    register_middleware(app)
 
-    app.register_blueprint(login_bp, url_prefix='/UserOp')
-    app.register_blueprint(register_bp, url_prefix='/UserOp')
-    app.register_blueprint(CheckLoginStore_bp)
-    app.register_blueprint(Logout_bp)
+    for rule in app.url_map.iter_rules():
+        print(rule)
     return app
 
 
 if __name__ == '__main__':
     app = create_app()
-    context = ('cert.pem', 'key.pem')
+    # context = ('cert.pem', 'key.pem')
     app.run(debug = True)

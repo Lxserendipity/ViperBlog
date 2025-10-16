@@ -1,16 +1,18 @@
 export interface UserInput {
+    account?: string
     username?: string
-    email: string
-    password: string
+    email?: string
+    password?: string
     passwordAuth?: string
     agreement?: boolean
+    confirmation?: boolean
 }
-export interface ValidationError{
-    msgType:string
-    Title:string
-    Text:string
+export interface ValidationError {
+    msgType: string
+    Title: string
+    Text: string
 }
-function validateEmail(email: string) {
+export function validateEmail(email: string) {
     if (!email || email.trim() === '') {
         return '邮箱地址不能为空'
     }
@@ -26,32 +28,32 @@ function validateEmail(email: string) {
     return null
 }
 
-export function validatePassword(password: string){
+export function validatePassword(password: string) {
     if (!password || password.trim() === '') {
         return '密码不能为空'
     }
-    if(password.length<6){
+    if (password.length < 6) {
         return '密码不能少于6位'
-       
+
     }
-    if(password.length<6){
+    if (password.length < 6) {
         return '密码长度不能超过25位'
-       
+
     }
     const allowedChars = /^[a-zA-Z0-9_]+$/
     if (!allowedChars.test(password)) {
         return '密码只能包含大写字母（A-Z）、小写字母（a-z）、数字（0-9）和下划线（_），不能包含特殊字符（如*&^%%$#@!）'
-        
+
     }
-    const hasLetter = /[a-zA-Z]/.test(password)
+    const hasLetter = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$/.test(password)
     const hasNumber = /\d/.test(password)
     if (!hasLetter || !hasNumber) {
-        return  '密码必须同时包含字母和数字'
+        return '密码必须同时包含字母和数字'
     }
     return null
 }
 
-export function validateUsername(username: string){
+export function validateUsername(username: string) {
     if (!username || username.trim() === '') {
         return '用户名不能为空'
     }
@@ -69,47 +71,89 @@ export function validateUsername(username: string){
     return null
 }
 
-export function validateInput(input: UserInput): ValidationError | undefined{
-    if(input.agreement != undefined && input.agreement == false)
-    {
+export function validateAccount(account: string) {
+    console.log('validateAccount')
+    if (!account || account.trim() === '') {
+        return '登陆凭证不能为空,请输入用户名或邮箱地址'
+    }
+    if (/\s/.test(account)) {
+        return '登陆凭证不能包含空格'
+    }
+    if (!validateEmail(account)) {
+        return null
+    }
+    if (!validateUsername(account)) {
+
+        return null
+    }
+    return '请输入正确的用户名或邮箱地址'
+}
+
+export function validateInput(input: UserInput): ValidationError | undefined {
+
+    if (input.agreement != undefined && input.agreement == false) {
         return {
-            msgType : 'Warning', 
-            Title : '服务协议及隐私保护', 
-            Text : '为了更好地保护您的信息安全，请您阅读并同意《用户协议》和《隐私政策》'
+            msgType: 'Warning',
+            Title: '服务协议及隐私保护',
+            Text: '为了更好地保护您的信息安全，请您阅读并同意《用户协议》和《隐私政策》'
         };
     }
-    const emailErrorInfo = validateEmail(input.email);
-    if(emailErrorInfo){
+    if (input.confirmation != undefined && input.confirmation == false) {
         return {
-            msgType : 'Warning', 
-            Title : '邮箱格式错误', 
-            Text : emailErrorInfo
+            msgType: 'Warning',
+            Title: '请确认信息',
+            Text: '密码重置之后，您的原密码将不可用'
+        };
+    }
+
+    if (input.account) {
+        const accountErrorInfo = validateAccount(input.account);
+        if (accountErrorInfo) {
+            return {
+                msgType: 'Warning',
+                Title: '凭证格式错误',
+                Text: accountErrorInfo
+            }
         }
     }
-    const passwordErrorInfo = validatePassword(input.password);
-    if(passwordErrorInfo){
-        return {
-            msgType : 'Warning', 
-            Title : '密码格式错误', 
-            Text : passwordErrorInfo
-        };
-    }
-    if (input.username != undefined) {
-        const usernameErrorInfo = validateUsername(input.username);
-        if(usernameErrorInfo){
-            return {
-                msgType : 'Warning', 
-                Title : '用户名格式错误', 
-                Text : usernameErrorInfo
+    else {
+        if (input.email != undefined) {
+            const emailErrorInfo = validateEmail(input.email);
+            if (emailErrorInfo) {
+                return {
+                    msgType: 'Warning',
+                    Title: '邮箱格式错误',
+                    Text: emailErrorInfo
+                }
             };
-        }  
+        }
+        if (input.username != undefined) {
+            const usernameErrorInfo = validateUsername(input.username);
+            if (usernameErrorInfo) {
+                return {
+                    msgType: 'Warning',
+                    Title: '用户名格式错误',
+                    Text: usernameErrorInfo
+                };
+            }
+        }
+    }
+    if (input.password != undefined) {
+        const passwordErrorInfo = validatePassword(input.password);
+        if (passwordErrorInfo) {
+            return {
+                msgType: 'Warning',
+                Title: '密码格式错误',
+                Text: passwordErrorInfo
+            };
+        }
     }
 
     if (input.passwordAuth != undefined && input.password != input.passwordAuth) {
         return {
-            msgType : 'Warning', 
-            Title : '请检查您的密码', 
-            Text : '两次输入的密码不一致'
+            msgType: 'Warning',
+            Title: '请检查您的密码',
+            Text: '两次输入的密码不一致'
         };
     }
     // return undefined;

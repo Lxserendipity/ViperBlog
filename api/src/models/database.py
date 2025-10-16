@@ -1,0 +1,216 @@
+import datetime
+import uuid
+
+import pymysql
+from dbutils.pooled_db import PooledDB
+from sqlalchemy import Column, String, create_engine, DateTime,INT
+from sqlalchemy.orm import declarative_base, sessionmaker
+
+pool = PooledDB (
+    blocking=True,
+    mincached = 5,
+    maxcached = 10,
+    maxconnections = 15,
+    host = "127.0.0.1",
+    port = 3306,
+    user = "root",
+    password = "15935724685",
+    database = "Blog",
+    ping = 1,
+    charset = 'utf8mb4',
+    creator=pymysql
+)
+UserTable = {
+    "tableName" : "user_info",
+    "username" : "username",
+    "password" : "password",
+    "token" : "token"
+}
+Base = declarative_base()
+
+class UserAuth(Base):
+    __tablename__ = 'user_auth'
+    UUID = Column(String(36),nullable=False,primary_key=True)
+    Email = Column(String(25),nullable=False)
+    Username = Column(String(15),nullable=False)
+    Password = Column(String(25),nullable=False)
+    Character = Column(String(10),nullable=False)
+    PermissionLevel = Column(INT, nullable = False)
+    Nickname = Column(String(100))
+    LastLoginAt = Column(DateTime)
+
+class UserProfile(Base):
+    __tablename__ = 'user_profile'
+    UUID = Column(String(36),nullable=False,primary_key=True)
+    Bio = Column(String(100))
+    AvatarLink = Column(String(100))
+    CreatedAt = Column(DateTime)
+
+
+engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/Blog')
+SessionLocal = sessionmaker(bind=engine)
+
+
+Base.metadata.create_all(engine)
+
+class UserNotFoundError(Exception):
+    pass
+class UserAlreadyRegister(Exception):
+    pass
+class UserPasswordError(Exception):
+    pass
+class UnknownDatabaseError(Exception):
+    pass
+class EmailAlreadyUsed(Exception):
+    pass
+class UsernameAlreadyUsed(Exception):
+    pass
+
+def create_user(email,username,password):
+    Session = SessionLocal()
+    RegisterQuery = Session.query(UserAuth).filter((UserAuth.Email == email) & (UserAuth.Username == username)).first()
+    if RegisterQuery is not None:
+        raise UserAlreadyRegister
+    EmailQuery = Session.query(UserAuth).filter(UserAuth.Email == email).first()
+    if EmailQuery is not None:
+        raise EmailAlreadyUsed
+    UsernameQuery = Session.query(UserAuth).filter(UserAuth.Username == username).first()
+    if UsernameQuery is not None:
+        raise UsernameAlreadyUsed
+    try:
+        UUID = str(uuid.uuid4())
+        new_user = UserAuth(Username = username, Email=email, Password=password, UUID=UUID, Character='User',LastLoginAt=datetime.datetime.now(),Nickname=username,PermissionLevel=1)
+        new_user_profile=UserProfile(UUID = UUID,  CreatedAt=datetime.datetime.now())
+        Session.add(new_user)
+        Session.add(new_user_profile)
+    except Exception as e:
+        print(e)
+        raise UnknownDatabaseError
+    Session.commit()
+    Session.close()
+    return UUID
+
+def user_login_check(password,email=None,username=None):
+    Session = SessionLocal()
+    if email is not None:
+        userQuery = Session.query(UserAuth).filter(UserAuth.Email == email).first()
+    elif username is not None:
+        userQuery = Session.query(UserAuth).filter(UserAuth.Username == username).first()
+    else:
+        raise UnknownDatabaseError
+    print("DataBase")
+    if not userQuery:
+        raise UserNotFoundError
+    else:
+        if userQuery.Password!=password:
+            raise UserPasswordError
+    userQuery.LastLoginAt = datetime.datetime.now()
+    UUID = userQuery.UUID
+    Session.commit()
+    Session.close()
+    return UUID
+
+#只有邮箱验证码验证过后才能用
+def get_UUID(username = None,email = None):
+    UUID = None
+    Session = SessionLocal()
+    UsernameQuery = Session.query(UserAuth).filter(UserAuth.Username == username).first()
+    if UsernameQuery is not None:
+        UUID = UsernameQuery.UUID
+    EmailQuery = Session.query(UserAuth).filter(UserAuth.Email == email).first()
+    if EmailQuery is not None:
+        UUID = EmailQuery.UUID
+    Session.close()
+    if UUID is not None:
+        return UUID
+    else:
+        raise UserNotFoundError
+
+def get_permission_level(UUID):
+    Session = SessionLocal()
+    userQuery = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    permission_level = userQuery.PermissionLevel
+    Session.close()
+    return permission_level
+
+def get_user_info(UUID):
+    Session = SessionLocal()
+    userQuery = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    if userQuery is None:
+        raise UserNotFoundError
+    print("get_user_info")
+    data = {
+        'username' : userQuery.Username,
+        'email':userQuery.Email,
+        'character':userQuery.Character,
+        'nickname': userQuery.Nickname,
+        'last_Login_at':userQuery.LastLoginAt
+    }
+    Session.close()
+    return data
+
+def get_user_details(UUID,target_username):
+    Session = SessionLocal()
+    requesterQuery = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    isAdmin = requesterQuery.PermissionLevel >= 50
+    if requesterQuery is None:
+        raise UserNotFoundError
+    #目标用户
+    userQueryBase = Session.query(UserAuth).filter(UserAuth.Username == target_username).first()
+    if userQueryBase is None:
+        raise UserNotFoundError
+    target_UUID = userQueryBase.UUID
+    userQueryDetails = Session.query(UserProfile).filter(UserProfile.UUID == target_UUID).first()
+
+    #直接传前端，按前端格式来
+    data = {
+        'username': userQueryBase.Username,
+        'character': userQueryBase.Character,
+        'nickname': userQueryBase.Nickname,
+        'lastLoginAt': userQueryBase.LastLoginAt,
+        'avatarLink': userQueryDetails.AvatarLink
+    }
+    if isAdmin:
+        data.update({
+            'email': userQueryBase.Email,
+            'createdAt': userQueryDetails.CreatedAt
+        })
+    #分开是为了怕后面管理员有更多操作
+    #用户自己
+    elif UUID == target_UUID:
+        data = {
+            'email': userQueryBase.Email,
+            'createdAt': userQueryDetails.CreatedAt 
+        }
+    Session.close()
+    return data
+
+def modify_user_details(UUID, data):
+    Session = SessionLocal()
+    avatar_link = data["avatar_link"]
+    bio = data["bio"]
+    userQuery = Session.query(UserProfile).filter(UserProfile.UUID == UUID).first()
+    if avatar_link:
+        userQuery.AvatarLink=avatar_link
+    if bio:
+        userQuery.Bio = bio
+    Session.close()
+    return
+
+def modify_user_password(UUID, password):
+    Session = SessionLocal()
+    query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    query.Password = password
+    Session.commit()
+    Session.close()
+
+def verify_password(UUID,input_password):
+    Session = SessionLocal()
+    query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    result = (query.Password == input_password)
+    Session.commit()
+    Session.close()
+    if result:
+        return None
+    else :
+        raise UserPasswordError
