@@ -44,11 +44,11 @@
                             个人中心
                         </div>
                         <hr class="border-1 border-gray-200 w-46 mt-2 mb-2" />
-                        <div v-if="GUInfo.character == 'Admin' || GUInfo.character == 'Root'" class="cursor-pointer"
+                        <div v-if="GUInfo.role == 'Admin' || GUInfo.role == 'Root'" class="cursor-pointer"
                             @click="toRoute(`/Profile/${GUInfo.username}`)">
                             管理员面板
                         </div>
-                        <hr v-if="GUInfo.character == 'Admin' || GUInfo.character == 'Root'"
+                        <hr v-if="GUInfo.role == 'Admin' || GUInfo.role == 'Root'"
                             class="border-1 border-gray-200 w-46 mt-2 mb-2" />
                         <div @click="GUInfo.Logout()" class="text-red-600 cursor-pointer">
                             登出

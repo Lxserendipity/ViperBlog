@@ -19,7 +19,7 @@ async function beforeEachConfiguration(
     try {
         const response = await getLoginStatus();
         console.log(response)
-        if (response.data.code == 100203)
+        if (response.data.code == 400203)
         {
             GUInfo.Login(response.data.data);
             AppFlow.isReady = true;

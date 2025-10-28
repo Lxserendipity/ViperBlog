@@ -1,6 +1,7 @@
 import { defineStore } from 'pinia'
 import { Names } from './NameStore.ts'
-import { logoutUser } from '../api/User.ts';
+import { createFollow, logoutUser } from '../api/User.ts';
+import get_follow from '../service/UserFollowHandler.ts';
 export const useMsgBoxStore = defineStore(Names.msg_box, {
     state: () => {
         return {
@@ -58,13 +59,12 @@ export const useGlobalUserInfoStore = defineStore(Names.user_info, {
         return {
             username: "",
             email: "",
-            character: "",
+            role: "",
             UUID: "",
             nickname: "",
             lastLoginAt: "",
             isUserRecoveringPassword: false,
             isLogin: false,
-            
         }
 
     },
@@ -72,7 +72,7 @@ export const useGlobalUserInfoStore = defineStore(Names.user_info, {
         Login(userData: any) {
             this.username = userData.username
             this.email = userData.email
-            this.character = userData.character
+            this.role = userData.role
             this.UUID = userData.UUID
             this.nickname = userData.nickname
             this.lastLoginAt = userData.last_login_at
@@ -84,7 +84,31 @@ export const useGlobalUserInfoStore = defineStore(Names.user_info, {
         },
         resetGUInfo() {
             this.$reset();
-        }
+        },
+        async followingUser(aimUsername: string): Promise<boolean> {
+            const MBox = useMsgBoxStore()
+            try {
+                await createFollow(aimUsername)
+                MBox.useMsgBox('Accept', '关注成功', `已关注 @${aimUsername}`)
+                return true
+            } catch (error: any) {
+                const code = error?.response?.data?.code
+                if (code === 100106) {
+                    MBox.useMsgBox('Error', '用户不存在', '请联系管理员100106')
+                } else if (code === 500103) {
+                    MBox.useMsgBox('Error', '数据库未知错误', '联系管理员500103')
+                } else if (code === 400102) {
+                    MBox.useMsgBox('Error', '操作无效', '您已经关注过该用户')
+                } else if (code === 100109) {
+                    MBox.useMsgBox('Error', '操作无效', '您不能关注自己')
+                } else {
+                    MBox.useMsgBox('Error', '未知错误', '请联系管理员')
+                }
+                return false
+            }
+        },
+        get_follow,
+
     },
 
 })
@@ -92,17 +116,20 @@ export const useAppFlowStore = defineStore(Names.app_flow, {
     state: () => {
         return {
             whichUserOp: '',
+            afterAuthPage: '',
             isHbg: true,
-            isReady: false
+            isReady: false,
+
         }
     },
     actions: {
-        toPage(Page: string) {
+        toPage(Page: string, nextPage: string = '') {
             this.$patch((state) => {
                 const MBox = useMsgBoxStore();
                 state.whichUserOp = Page;
                 MBox.isErrorBox = false;
                 MBox.isWarningBox = false;
+                state.afterAuthPage = nextPage;
             })
 
         }

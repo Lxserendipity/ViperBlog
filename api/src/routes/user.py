@@ -1,5 +1,6 @@
 from flask import Blueprint
 
+from services.user_services.follow import create_follow_handler, get_follow_list_handler
 from services.user_services.user_details import retrieve_user_details_handler, update_user_details_handler
 from services.user_services.logout import logout_handler
 from services.user_services.user_exists import user_exists_handler
@@ -23,3 +24,11 @@ def update_user_details(target_username):
 @User_bp.route('/<string:target_username>/exists',methods=['GET'])
 def user_exists(target_username):
     return user_exists_handler(target_username)
+
+@User_bp.route('/follow/<string:target_username>',methods=['POST'])
+def create_follow(target_username):
+    return create_follow_handler(target_username)
+
+@User_bp.route('/follow/<string:target_username>',methods=['GET'])
+def get_follow_list(target_username):
+    return get_follow_list_handler(target_username)

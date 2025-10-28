@@ -3,7 +3,7 @@ import jwt
 from flask import request
 from utils.response import response as res
 from utils.token import check_token
-from models.database import get_user_info, UserNotFoundError
+from models.database.user_operation import get_user_info, UserNotFoundError
 
 
 def login_status_handler():
@@ -13,7 +13,7 @@ def login_status_handler():
             payload = check_token(Token)
             UUID = payload["UUID"]
             userData = get_user_info(UUID)
-            Res = res(100203,200,'Success',userData)
+            Res = res(400203,200,'Success',userData)
             Res.delete_cookie('TempToken')
         except jwt.InvalidTokenError:
             Res = res(100105, 200, 'The token has expired')

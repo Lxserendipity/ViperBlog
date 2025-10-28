@@ -1,5 +1,5 @@
 <template>
-    <MainLayout />
+    <MainLayout/>
 </template>
 
 <script setup lang="ts">
@@ -17,4 +17,5 @@ import MainLayout from './components/layouts/MainLayout.vue';
     display: flex;
     flex: 1;
 }
+
 </style>

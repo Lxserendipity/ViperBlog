@@ -1,7 +1,7 @@
 from flask import request
 from pydantic import ValidationError
 
-from models.database import modify_user_password
+from models.database.user_operation import modify_user_password
 from schemas.user_input_schemas import PasswordInputCheck
 from utils.response import response as res
 from utils.token import check_token
@@ -28,7 +28,7 @@ def modify_password_handler():
         else:
 
             modify_user_password(payload["UUID"],password)
-            return res(100204,200,'Success')
+            return res(400204,200,'Success')
     except Exception as e:
         print(e)
         return res(100105, 401, 'Token is invalid or has expired')

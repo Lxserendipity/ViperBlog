@@ -29,4 +29,8 @@ export const sendAuthCode = (data: any) => http.post(`/api/verification/email-co
 //GET 查询用户是否存在
 export const checkUserExists = (targetUsername: string) => http.get(`/api/user/${targetUsername}/exists`);
 
+//POST 创建用户关注关系
+export const createFollow = (targetUsername: string) => http.post(`/api/user/follow/${targetUsername}`);
 
+//GET 查询用户关注列表和粉丝列表
+export const getFollowList = (targetUsername: string) => http.get(`/api/user/follow/${targetUsername}`);

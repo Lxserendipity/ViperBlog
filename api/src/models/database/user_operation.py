@@ -3,8 +3,8 @@ import uuid
 
 import pymysql
 from dbutils.pooled_db import PooledDB
-from sqlalchemy import Column, String, create_engine, DateTime,INT
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy import Column, String, create_engine, DateTime, INT, ForeignKey, PrimaryKeyConstraint
+from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 pool = PooledDB (
     blocking=True,
@@ -34,7 +34,7 @@ class UserAuth(Base):
     Email = Column(String(25),nullable=False)
     Username = Column(String(15),nullable=False)
     Password = Column(String(25),nullable=False)
-    Character = Column(String(10),nullable=False)
+    Role = Column(String(10), nullable=False)
     PermissionLevel = Column(INT, nullable = False)
     Nickname = Column(String(100))
     LastLoginAt = Column(DateTime)
@@ -46,6 +46,18 @@ class UserProfile(Base):
     AvatarLink = Column(String(100))
     CreatedAt = Column(DateTime)
 
+class UserFollow(Base):
+    __tablename__ = 'user_follow'
+
+
+    FromUUID = Column(String(36), ForeignKey('user_auth.UUID'), nullable=False)
+    ToUUID = Column(String(36), ForeignKey('user_auth.UUID'), nullable=False)
+    FollowTime = Column(DateTime, default=datetime.datetime.now())
+    __table_args__ = (
+        PrimaryKeyConstraint('FromUUID', 'ToUUID'),
+    )
+    follower = relationship("UserAuth", foreign_keys=[FromUUID], backref="following")#查询我关注谁的了 关注列表 我关注了谁
+    followed = relationship("UserAuth", foreign_keys=[ToUUID], backref="followers")#查询去关注我的了 粉丝列表 被谁关注了
 
 engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/Blog')
 SessionLocal = sessionmaker(bind=engine)
@@ -65,6 +77,10 @@ class EmailAlreadyUsed(Exception):
     pass
 class UsernameAlreadyUsed(Exception):
     pass
+class OperationAlreadyExist(Exception):
+    pass
+class InvalidOperation(Exception):
+    pass
 
 def create_user(email,username,password):
     Session = SessionLocal()
@@ -79,7 +95,7 @@ def create_user(email,username,password):
         raise UsernameAlreadyUsed
     try:
         UUID = str(uuid.uuid4())
-        new_user = UserAuth(Username = username, Email=email, Password=password, UUID=UUID, Character='User',LastLoginAt=datetime.datetime.now(),Nickname=username,PermissionLevel=1)
+        new_user = UserAuth(Username = username, Email=email, Password=password, UUID=UUID, Role='User',LastLoginAt=datetime.datetime.now(),Nickname=username,PermissionLevel=1)
         new_user_profile=UserProfile(UUID = UUID,  CreatedAt=datetime.datetime.now())
         Session.add(new_user)
         Session.add(new_user_profile)
@@ -142,7 +158,7 @@ def get_user_info(UUID):
     data = {
         'username' : userQuery.Username,
         'email':userQuery.Email,
-        'character':userQuery.Character,
+        'role':userQuery.Role,
         'nickname': userQuery.Nickname,
         'last_Login_at':userQuery.LastLoginAt
     }
@@ -165,7 +181,7 @@ def get_user_details(UUID,target_username):
     #直接传前端，按前端格式来
     data = {
         'username': userQueryBase.Username,
-        'character': userQueryBase.Character,
+        'role': userQueryBase.Role,
         'nickname': userQueryBase.Nickname,
         'lastLoginAt': userQueryBase.LastLoginAt,
         'avatarLink': userQueryDetails.AvatarLink
@@ -178,10 +194,10 @@ def get_user_details(UUID,target_username):
     #分开是为了怕后面管理员有更多操作
     #用户自己
     elif UUID == target_UUID:
-        data = {
+        data.update({
             'email': userQueryBase.Email,
-            'createdAt': userQueryDetails.CreatedAt 
-        }
+            'createdAt': userQueryDetails.CreatedAt
+        })
     Session.close()
     return data
 
@@ -214,3 +230,55 @@ def verify_password(UUID,input_password):
         return None
     else :
         raise UserPasswordError
+
+def create_follow(from_UUID,to_username):
+    Session = SessionLocal()
+    from_info = Session.query(UserAuth).filter(UserAuth.UUID == from_UUID).first()
+    to_info = Session.query(UserAuth).filter(UserAuth.Username ==  to_username).first()
+    if from_info is None or to_info is None:
+        raise UserNotFoundError
+    from_UUID =from_info.UUID
+    to_UUID = to_info.UUID
+    if from_UUID == to_UUID:
+        raise InvalidOperation
+
+    Exist = Session.query(UserFollow).filter((UserFollow.FromUUID == from_UUID) & (UserFollow.ToUUID == to_UUID)).first()
+    if Exist:
+        raise OperationAlreadyExist
+    else:
+        try:
+            new_follow = UserFollow(FromUUID=from_UUID,ToUUID=to_UUID)
+            Session.add(new_follow)
+        except Exception as e:
+            print(e)
+            raise UnknownDatabaseError
+        Session.commit()
+        Session.close()
+
+
+def get_follow_list(username):
+    def serialize_user(user: UserAuth):
+        return {
+            "username": user.Username,
+            "nickname": user.Nickname,
+        }
+    Session = SessionLocal()
+    user_info = Session.query(UserAuth).filter(UserAuth.Username == username).first()
+    if user_info is None:
+        raise UserNotFoundError
+    followers_UUID_list = [follow.FromUUID for follow in user_info.followers]
+    following_UUID_list = [follow.ToUUID for follow in user_info.following]
+    followers_username_list_data = Session.query(UserAuth).filter(UserAuth.UUID.in_(followers_UUID_list)).all()
+    following_username_list_data = Session.query(UserAuth).filter(UserAuth.UUID.in_(following_UUID_list)).all()
+    followers_info_list = [serialize_user(user) for user in followers_username_list_data]
+    following_info_list = [serialize_user(user) for user in following_username_list_data]
+    data = {
+        'followers': followers_info_list,
+        'following': following_info_list
+    }
+    Session.commit()
+    Session.close()
+    print(data)
+    return data
+
+

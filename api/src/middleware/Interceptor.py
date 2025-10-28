@@ -1,7 +1,7 @@
 import jwt
 from flask import request
 
-from models.database import UserNotFoundError
+from models.database.user_operation import UserNotFoundError
 from utils.response import response as res
 from utils.token import check_token
 

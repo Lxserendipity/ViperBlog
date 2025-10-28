@@ -3,7 +3,7 @@ from pydantic import ValidationError
 
 from utils.response import response_token as res_t, response as res
 from utils.token import create_token
-from models.database import user_login_check, UserPasswordError, UserNotFoundError, get_user_info
+from models.database.user_operation import user_login_check, UserPasswordError, UserNotFoundError, get_user_info
 from schemas.user_input_schemas import LoginInputCheck
 
 

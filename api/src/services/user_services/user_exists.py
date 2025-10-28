@@ -1,4 +1,4 @@
-from models.database import get_UUID, UserNotFoundError
+from models.database.user_operation import get_UUID, UserNotFoundError
 from utils.response import response as res
 
 

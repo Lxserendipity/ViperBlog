@@ -1,7 +1,7 @@
 
 from flask import request
 
-from models.database import get_user_info, get_UUID, UserNotFoundError
+from models.database.user_operation import get_user_info, get_UUID, UserNotFoundError
 from schemas.user_input_schemas import EmailInputCheck
 from utils.response import response as res, response_token as res_t
 from utils.token import create_token

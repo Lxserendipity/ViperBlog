@@ -4,13 +4,14 @@ from pydantic import ValidationError
 from utils.response import response as res
 from utils.response import response_token as res_t
 from utils.token import create_token
-from models.database import create_user, UserAlreadyRegister, UnknownDatabaseError, get_user_info, UsernameAlreadyUsed, \
+from models.database.user_operation import create_user, UserAlreadyRegister, UnknownDatabaseError, get_user_info, UsernameAlreadyUsed, \
     EmailAlreadyUsed
 from schemas.user_input_schemas import RegisterInputCheck
 
 
 def register_handler():
     #数据格式验证
+    print(**request.get_json())
     try:
         RegisterInputCheck(**request.get_json())
     except ValidationError as e:

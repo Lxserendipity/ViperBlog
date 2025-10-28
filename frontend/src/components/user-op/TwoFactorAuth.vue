@@ -61,7 +61,8 @@ async function userInfoCheck() {
             .then(() => {
                 MBox.useMsgBox('Accept', '验证通过', '请进行下一步操作');
                 GUInfo.isUserRecoveringPassword = true;
-                AppFlow.toPage('ResetPassword');
+                AppFlow.toPage(AppFlow.afterAuthPage);
+                AppFlow.afterAuthPage = "";
             })
             .catch(error => {
                 if (error.response.data.code == 100105) {

@@ -6,7 +6,7 @@
         <br>
         目前邮箱：{{ GUInfo.email }}
         <br>
-        目前角色:{{ GUInfo.character }}
+        目前角色:{{ GUInfo.role }}
     </div>
 
 </template>
