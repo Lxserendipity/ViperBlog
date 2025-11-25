@@ -4,7 +4,7 @@ import jwt
 
 Secret_key = "woshiliqiyun"
 
-def create_token (data=None, validityPeriod =60 * 30):
+def create_token (data=None, validityPeriod = 30):
     if data is None:
         data = {}
     payload = {

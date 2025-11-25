@@ -1,38 +1,37 @@
 z-index:
-  errorBox 60
-  login 50
-  login-overlay 40
-  humburger,title 30 
-  menu 20
-  menu-overlay 10
-  UserDropDown 9
-
+errorBox 60
+login 50
+login-overlay 40
+humburger,title 30
+menu 20
+menu-overlay 10
+UserDropDown 9
+input 1
 
 ![alt text](image-1.png)
 📁 Vue 3 项目推荐结构
 bash
 my-vue3-app/
-├── public/                # 静态资源目录，index.html 通常在这里
-├── src/                   # 源代码目录
-│   ├── assets/            # 图片、字体等静态资源
-│   ├── components/        # 通用组件（可复用的 UI 单元）
-│   ├── views/             # 页面级组件（通常与路由对应）
-│   ├── layouts/           # 页面布局组件（如导航栏、侧边栏）
-│   ├── router/            # 路由配置（使用 Vue Router）
-│   ├── store/             # 状态管理（如使用 Pinia 或 Vuex）
-│   ├── composables/       # 自定义组合式函数（Composition API）
-│   ├── services/          # 与后端交互的 API 封装
-│   ├── utils/             # 工具函数
-│   ├── directives/        # 自定义指令
-│   ├── plugins/           # 插件注册（如第三方库）
-│   ├── types/             # TypeScript 类型定义（如果使用 TS）
-│   ├── App.vue            # 根组件
-│   └── main.ts            # 项目入口文件（TS）或 main.js（JS）
-├── .env                   # 环境变量配置
-├── vite.config.ts         # Vite 配置文件（或 vue.config.js）
-├── tsconfig.json          # TypeScript 配置（如果使用 TS）
-└── package.json           # 项目依赖和脚本
-
+├── public/ # 静态资源目录，index.html 通常在这里
+├── src/ # 源代码目录
+│ ├── assets/ # 图片、字体等静态资源
+│ ├── components/ # 通用组件（可复用的 UI 单元）
+│ ├── views/ # 页面级组件（通常与路由对应）
+│ ├── layouts/ # 页面布局组件（如导航栏、侧边栏）
+│ ├── router/ # 路由配置（使用 Vue Router）
+│ ├── store/ # 状态管理（如使用 Pinia 或 Vuex）
+│ ├── composables/ # 自定义组合式函数（Composition API）
+│ ├── services/ # 与后端交互的 API 封装
+│ ├── utils/ # 工具函数
+│ ├── directives/ # 自定义指令
+│ ├── plugins/ # 插件注册（如第三方库）
+│ ├── types/ # TypeScript 类型定义（如果使用 TS）
+│ ├── App.vue # 根组件
+│ └── main.ts # 项目入口文件（TS）或 main.js（JS）
+├── .env # 环境变量配置
+├── vite.config.ts # Vite 配置文件（或 vue.config.js）
+├── tsconfig.json # TypeScript 配置（如果使用 TS）
+└── package.json # 项目依赖和脚本
 
 🧩 补充说明
 composables/ 是 Vue 3 的亮点之一，用于封装逻辑复用。
@@ -49,15 +48,13 @@ store/ 推荐使用 Pinia 替代 Vuex，更轻量、现代。
 
 ---
 
-CSS Transition 属性详解  
-=======================
+# CSS Transition 属性详解
 
 CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过渡效果。它可以让样式变化变得平滑、自然，提升用户体验。
 
 ---
 
-一、基本语法  
-------------
+## 一、基本语法
 
 ```css
 .element {
@@ -67,8 +64,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
 
 ---
 
-二、参数详解  
-------------
+## 二、参数详解
 
 1. **property**：要过渡的属性  
    指定哪些 CSS 属性参与动画过渡。
@@ -82,6 +78,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
    - left / top：位置变化（需配合定位）
 
    示例：
+
    ```css
    .box {
      transition: background-color 0.3s;
@@ -100,6 +97,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
    - 500ms：0.5 秒，中等速度
 
    示例：
+
    ```css
    .box {
      transition: transform 0.5s;
@@ -121,6 +119,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
    - cubic-bezier(x,y,x,y)：自定义缓动曲线
 
    示例：
+
    ```css
    .box {
      transition: transform 0.5s ease-in-out;
@@ -136,6 +135,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
    - 1s：延迟 1 秒开始动画
 
    示例：
+
    ```css
    .box {
      transition: opacity 0.5s ease 0.2s;
@@ -144,8 +144,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
 
 ---
 
-三、综合写法示例  
-----------------
+## 三、综合写法示例
 
 ```css
 .button {
@@ -158,21 +157,21 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
 
 ---
 
-四、多属性写法  
---------------
+## 四、多属性写法
 
 你可以同时设置多个属性的过渡：
 
 ```css
 .box {
-  transition: transform 0.3s ease, opacity 0.5s ease-in;
+  transition:
+    transform 0.3s ease,
+    opacity 0.5s ease-in;
 }
 ```
 
 ---
 
-五、调试建议  
-------------
+## 五、调试建议
 
 - 使用浏览器 DevTools 查看动画属性
 - 使用 `animation-play-state: paused` 暂停动画
@@ -182,8 +181,7 @@ CSS 中的 `transition` 属性用于控制元素在属性变化时的动画过�
 
 ---
 
-CSS 控制方向详解  
-================
+# CSS 控制方向详解
 
 CSS 中控制动画方向，主要通过两个核心技术实现：
 
@@ -192,8 +190,7 @@ CSS 中控制动画方向，主要通过两个核心技术实现：
 
 ---
 
-一、使用 transform 控制方向  
-----------------------------
+## 一、使用 transform 控制方向
 
 `transform` 是 CSS 中最强大的视觉变换属性，可以让元素在二维或三维空间中移动、旋转、缩放。
 
@@ -219,8 +216,7 @@ CSS 中控制动画方向，主要通过两个核心技术实现：
 
 ---
 
-二、使用 animation-direction 控制播放方向  
-------------------------------------------
+## 二、使用 animation-direction 控制播放方向
 
 当使用 @keyframes 定义动画时，可以通过 animation-direction 控制动画的播放顺序。
 
@@ -235,8 +231,12 @@ CSS 中控制动画方向，主要通过两个核心技术实现：
 
 ```css
 @keyframes slide {
-  from { transform: translateX(0); }
-  to { transform: translateX(100px); }
+  from {
+    transform: translateX(0);
+  }
+  to {
+    transform: translateX(100px);
+  }
 }
 
 .box {
@@ -247,8 +247,7 @@ CSS 中控制动画方向，主要通过两个核心技术实现：
 
 ---
 
-三、组合方向控制技巧  
-----------------------
+## 三、组合方向控制技巧
 
 可以组合多个变换函数：
 
@@ -262,18 +261,27 @@ CSS 中控制动画方向，主要通过两个核心技术实现：
 
 ```css
 @keyframes fly {
-  0%   { transform: translateX(0); }
-  25%  { transform: translateX(100px); }
-  50%  { transform: translateY(50px); }
-  75%  { transform: translateX(-100px); }
-  100% { transform: translateY(0); }
+  0% {
+    transform: translateX(0);
+  }
+  25% {
+    transform: translateX(100px);
+  }
+  50% {
+    transform: translateY(50px);
+  }
+  75% {
+    transform: translateX(-100px);
+  }
+  100% {
+    transform: translateY(0);
+  }
 }
 ```
 
 ---
 
-四、方向控制的应用场景  
-------------------------
+## 四、方向控制的应用场景
 
 - 菜单滑入滑出：使用 translateX
 - 弹窗弹出：使用 translateY

@@ -1,6 +1,5 @@
 from flask import request
 from pydantic import ValidationError
-
 from models.database.user_operation import modify_user_password
 from schemas.user_input_schemas import PasswordInputCheck
 from utils.response import response as res
@@ -8,7 +7,6 @@ from utils.token import check_token
 
 
 def modify_password_handler():
-
     TempToken = request.cookies.get('TempToken')
     Token = TempToken if TempToken else request.cookies.get('Token')
     password = request.json.get("password")
@@ -26,7 +24,6 @@ def modify_password_handler():
         if permission_level < 10:
             return res(400101, 403, 'Insufficient permissions')
         else:
-
             modify_user_password(payload["UUID"],password)
             return res(400204,200,'Success')
     except Exception as e:

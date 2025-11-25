@@ -1,7 +1,8 @@
 from flask import Blueprint
 
+from services.user_services.user_update import user_update_handler
 from services.user_services.follow import create_follow_handler, get_follow_list_handler
-from services.user_services.user_details import retrieve_user_details_handler, update_user_details_handler
+from services.user_services.user_details import retrieve_user_details_handler
 from services.user_services.logout import logout_handler
 from services.user_services.user_exists import user_exists_handler
 
@@ -17,9 +18,9 @@ def logout():
 def retrieve_user_details(target_username):
     return retrieve_user_details_handler(target_username)
 
-@User_bp.route('/details/<string:target_username>',methods=['Patch'])
+@User_bp.route('/details/<string:target_username>',methods=['PATCH', 'OPTIONS'])
 def update_user_details(target_username):
-    return update_user_details_handler(target_username)
+    return user_update_handler(target_username)
 
 @User_bp.route('/<string:target_username>/exists',methods=['GET'])
 def user_exists(target_username):

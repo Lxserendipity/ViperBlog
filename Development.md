@@ -62,3 +62,14 @@ PATCH	部分更新	        修改资源的部分字段（非幂等），适合�
 DELETE	删除资源	        删除指定资源
 OPTIONS	获取支持的方法	    返回服务器支持的 HTTP 方法（用于 CORS）
 HEAD	获取资源头部信息	类似 GET，但不返回 body，常用于检查资源是否存在
+
+
+这辈子不要去拦截OPTIONS
+
+
+HomePage responseData:
+
+
+PostType
+PostList
+morePostList

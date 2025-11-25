@@ -1,0 +1,5 @@
+{
+  "dependencies": {
+    "eslint-plugin-vue": "^10.5.1"
+  }
+}

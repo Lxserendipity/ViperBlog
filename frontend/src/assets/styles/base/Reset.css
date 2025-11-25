@@ -4,28 +4,28 @@
 html,
 body,
 #app {
-    /* max-width: 1200px; */
-    width: 100%;
-    height: 100%;
-    box-sizing: border-box;
-    margin: 0;
-    padding: 0;
+  /* max-width: 1200px; */
+  width: 100%;
+  height: 100%;
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
 }
 
-*{
-    scroll-behavior: smooth;
-    /* scrollbar-gutter: stable; */
+* {
+  scroll-behavior: smooth;
+  /* scrollbar-gutter: stable; */
 }
 
 *::-webkit-scrollbar {
-    width: 8px;
-    border-radius: 10px;
+  width: 8px;
+  border-radius: 10px;
 }
 
 *::-webkit-scrollbar-thumb {
-    width:5px;
-    background-color: rgba(118, 118, 118, 0.382);
-    border-radius: 10px;
+  width: 5px;
+  background-color: rgba(118, 118, 118, 0.382);
+  border-radius: 10px;
 }
 
 /* tailwind自带Preflight代替reset.css */

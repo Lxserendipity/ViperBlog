@@ -3,7 +3,7 @@ import uuid
 
 import pymysql
 from dbutils.pooled_db import PooledDB
-from sqlalchemy import Column, String, create_engine, DateTime, INT, ForeignKey, PrimaryKeyConstraint
+from sqlalchemy import Column, String, create_engine, DateTime, INT, ForeignKey, PrimaryKeyConstraint, Date
 from sqlalchemy.orm import declarative_base, sessionmaker, relationship
 
 pool = PooledDB (
@@ -20,12 +20,7 @@ pool = PooledDB (
     charset = 'utf8mb4',
     creator=pymysql
 )
-UserTable = {
-    "tableName" : "user_info",
-    "username" : "username",
-    "password" : "password",
-    "token" : "token"
-}
+
 Base = declarative_base()
 
 class UserAuth(Base):
@@ -34,7 +29,6 @@ class UserAuth(Base):
     Email = Column(String(25),nullable=False)
     Username = Column(String(15),nullable=False)
     Password = Column(String(25),nullable=False)
-    Role = Column(String(10), nullable=False)
     PermissionLevel = Column(INT, nullable = False)
     Nickname = Column(String(100))
     LastLoginAt = Column(DateTime)
@@ -44,8 +38,10 @@ class UserProfile(Base):
     UUID = Column(String(36),nullable=False,primary_key=True)
     Bio = Column(String(100))
     AvatarLink = Column(String(100))
+    BannerLink = Column(String(100))
     CreatedAt = Column(DateTime)
-
+    Birthday = Column(Date)
+    Locality = Column(String(20))
 class UserFollow(Base):
     __tablename__ = 'user_follow'
 
@@ -95,8 +91,12 @@ def create_user(email,username,password):
         raise UsernameAlreadyUsed
     try:
         UUID = str(uuid.uuid4())
-        new_user = UserAuth(Username = username, Email=email, Password=password, UUID=UUID, Role='User',LastLoginAt=datetime.datetime.now(),Nickname=username,PermissionLevel=1)
-        new_user_profile=UserProfile(UUID = UUID,  CreatedAt=datetime.datetime.now())
+        while Session.query(UserAuth).filter(UserAuth.UUID == UUID).first():
+            UUID = str(uuid.uuid4())
+
+        new_user = UserAuth(Username = username, Email=email, Password=password, UUID=UUID,LastLoginAt=datetime.datetime.now().replace(microsecond=0),Nickname=username,PermissionLevel=1)
+        new_user_profile=UserProfile(UUID = UUID,Bio='该用户还没有个人签名',  CreatedAt=datetime.datetime.now().replace(microsecond=0))
+        #缺少默认头像和条幅
         Session.add(new_user)
         Session.add(new_user_profile)
     except Exception as e:
@@ -120,7 +120,7 @@ def user_login_check(password,email=None,username=None):
     else:
         if userQuery.Password!=password:
             raise UserPasswordError
-    userQuery.LastLoginAt = datetime.datetime.now()
+    userQuery.LastLoginAt = datetime.datetime.now().replace(microsecond=0)
     UUID = userQuery.UUID
     Session.commit()
     Session.close()
@@ -149,18 +149,27 @@ def get_permission_level(UUID):
     Session.close()
     return permission_level
 
+def get_user_status(UUID):
+    Session = SessionLocal()
+    userQuery = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    exist = bool(userQuery)
+    print('用户是否存在：', exist)
+    Session.close()
+    return exist
+
 def get_user_info(UUID):
     Session = SessionLocal()
     userQuery = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    userProfileQuery = Session.query(UserProfile).filter(UserProfile.UUID == UUID).first()
     if userQuery is None:
         raise UserNotFoundError
     print("get_user_info")
     data = {
         'username' : userQuery.Username,
         'email':userQuery.Email,
-        'role':userQuery.Role,
         'nickname': userQuery.Nickname,
-        'last_Login_at':userQuery.LastLoginAt
+        'avatarLink':userProfileQuery.AvatarLink,
+        'permissionLevel':userQuery.PermissionLevel
     }
     Session.close()
     return data
@@ -181,10 +190,13 @@ def get_user_details(UUID,target_username):
     #直接传前端，按前端格式来
     data = {
         'username': userQueryBase.Username,
-        'role': userQueryBase.Role,
         'nickname': userQueryBase.Nickname,
+        'bio' :userQueryDetails.Bio,
         'lastLoginAt': userQueryBase.LastLoginAt,
-        'avatarLink': userQueryDetails.AvatarLink
+        'avatarLink': userQueryDetails.AvatarLink,
+        'bannerLink': userQueryDetails.BannerLink,
+        'birthday':userQueryDetails.Birthday.strftime('%Y-%m-%d') if userQueryDetails.Birthday is not None else None,
+        'locality':userQueryDetails.Locality
     }
     if isAdmin:
         data.update({
@@ -203,13 +215,27 @@ def get_user_details(UUID,target_username):
 
 def modify_user_details(UUID, data):
     Session = SessionLocal()
-    avatar_link = data["avatar_link"]
-    bio = data["bio"]
+    banner_link = data.get("banner_link")
+    nickname = data.get('nickname')
+    avatar_link = data.get("avatar_link")
+    bio = data.get("bio")
+    locality = data.get("locality")
+    birthday = data.get("birthday")
     userQuery = Session.query(UserProfile).filter(UserProfile.UUID == UUID).first()
+    userAuthQuery = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+    if nickname:
+        userAuthQuery.Nickname=nickname
     if avatar_link:
         userQuery.AvatarLink=avatar_link
     if bio:
         userQuery.Bio = bio
+    if banner_link:
+        userQuery.BannerLink = banner_link
+    if birthday:
+        userQuery.Birthday = birthday
+    if locality:
+        userQuery.Locality = locality
+    Session.commit()
     Session.close()
     return
 

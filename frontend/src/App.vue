@@ -1,21 +1,18 @@
 <template>
-    <MainLayout/>
+  <MainLayout />
 </template>
 
 <script setup lang="ts">
-import MainLayout from './components/layouts/MainLayout.vue';
-
+import MainLayout from "./components/layouts/MainLayout.vue";
 </script>
 
-
-<style lang='scss'>
+<style lang="scss">
 #app {
-    @include clear_default;
+  @include clear_default;
 }
 
 @include b(app) {
-    display: flex;
-    flex: 1;
+  display: flex;
+  flex: 1;
 }
-
 </style>
