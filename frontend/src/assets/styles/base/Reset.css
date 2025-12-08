@@ -1,6 +1,7 @@
 @layer theme, base, components, utilities;
 @import "tailwindcss";
-
+@import "github-markdown-css/github-markdown.css";
+@import 'highlight.js/styles/atom-one-light.css';
 html,
 body,
 #app {
@@ -10,12 +11,9 @@ body,
   box-sizing: border-box;
   margin: 0;
   padding: 0;
+  scroll-behavior: smooth;
 }
 
-* {
-  scroll-behavior: smooth;
-  /* scrollbar-gutter: stable; */
-}
 
 *::-webkit-scrollbar {
   width: 8px;
@@ -27,5 +25,16 @@ body,
   background-color: rgba(118, 118, 118, 0.382);
   border-radius: 10px;
 }
-
 /* tailwind自带Preflight代替reset.css */
+@font-face {
+  font-family: "MyFont";
+  src: url("@/assets/font/Main.ttf") format("truetype")
+}
+@font-face {
+  font-family: "Fira Code";
+  src: url("@/assets/font/FiraCode-Regular.woff2") format("truetype"),
+}
+
+body {
+  font-family: 'Fira Code',"MyFont", sans-serif;
+}

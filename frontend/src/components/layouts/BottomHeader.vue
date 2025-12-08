@@ -1,7 +1,5 @@
 <template>
-	<div
-		class="cs-header grid-cols-auto grid grid-rows-1 place-items-center gap-5 border-gray-300 px-5"
-	>
+	<div class="cs-header gap-5 border-gray-300 px-5 pr-7">
 		<div class="grid grid-cols-2 grid-rows-1 place-items-center">
 			<div
 				:class="['cs-hamburger', { active: is_click }, 'cs-header__hbg', 'scale-80']"
@@ -29,9 +27,18 @@
 			</svg>
 		</div>
 
-		<div>title2</div>
+		<div
+			class="flex cursor-pointer items-center transition-all duration-200 hover:scale-103"
+			@click="router.push('article/editor/new')"
+		>
+			<span class="mr-2 text-xl font-light text-[#fcc911dc]">+</span>
+			<span class="flex items-center font-semibold"> 发布文章 </span>
+		</div>
 		<div>title3</div>
-		<UserDropDown :dropDownPrevent="true"></UserDropDown>
+		<div class="w-max-50">
+			<UserDropDown :dropDownPrevent="true"></UserDropDown>
+		</div>
+
 		<div>title1</div>
 	</div>
 </template>
@@ -39,9 +46,11 @@
 <script setup lang="ts">
 import UserDropDown from "../user-op/UserDropDown.vue";
 import { useStores } from "../../pinia/Stores";
+import { useRouter } from "vue-router";
 const { AppFlow } = useStores();
 defineProps<{ is_click: boolean }>();
 defineEmits(["click_hbg"]);
+const router = useRouter();
 function scrollToTop() {
 	AppFlow.backTop = true;
 }
@@ -52,9 +61,10 @@ function scrollToTop() {
 	display: flex;
 	flex-direction: row;
 	align-items: center;
-	box-sizing: border-box;
-	// background-color: #F7F9F9;
-	width: 100%;
+	width: auto;
 	height: 100%;
+	border-radius: 20px;
+	background-color: white;
+	box-shadow: 2px 2px 20px rgba(173, 173, 173, 0.181);
 }
 </style>

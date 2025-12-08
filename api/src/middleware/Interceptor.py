@@ -1,7 +1,9 @@
+import os
+
 import jwt
 from flask import request
 
-from models.database.user_operation import UserNotFoundError, get_user_status
+from models.database.user_operation import UserNotFoundError, get_user_status, get_UUID
 from utils.response import response as res, response_delete_token
 
 from utils.token import check_token
@@ -13,7 +15,7 @@ def interceptor():
         try:
             UUID = check_token(Token)['UUID']
             if not get_user_status(UUID):
-                Res = res('100106', 404,'User Not Exist')
+                Res = res(100105, 404,'User Not Exist')
                 Res = response_delete_token('Token',Res)
                 Res = response_delete_token('TempToken', Res)
                 return Res
@@ -22,15 +24,23 @@ def interceptor():
             Res = response_delete_token('Token', Res)
             Res = response_delete_token('TempToken', Res)
             return Res
-
+    params = request.args
+    target_username = params.get('target_username')
+    if target_username:
+        try:
+            get_UUID(target_username)
+        except UserNotFoundError:
+            return res(100106, 404, 'User Not Found')
 
 
     path = request.path
-    print(path,Token)
     if request.method == 'OPTIONS':
         print("OPTIONS preflight request, passing through")
         return None
     #账户授权操作
+
+
+
     if path.startswith('/api/auth/account'):
         if Token:
             try:
@@ -42,8 +52,12 @@ def interceptor():
                 return None
         else:
             return None
-    #user都是登陆后可进行的操作
-    if path.startswith('/api/user'):
+
+    #是登陆后可进行的操作
+    if path.startswith("/api/article/list/recommendations") or (path.startswith(
+            "/api/article/") and request.method == "GET"):
+        return None
+    if path.startswith('/api/user') or path.startswith("/api/article"):
         if Token:
             try:
                 check_token(Token)

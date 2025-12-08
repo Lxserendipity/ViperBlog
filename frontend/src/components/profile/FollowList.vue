@@ -4,7 +4,8 @@
 			<div class="grid gap-5 px-5 pb-5">
 				<div v-for="user in targetUserFollowInfo.value.followingList" :key="user.username">
 					<div
-						class="overfollow-y-auto flex h-20 w-full items-center justify-between rounded-xl border-2 border-gray-200/30 bg-white p-5 shadow-lg"
+						class="overfollow-y-auto flex h-20 w-full cursor-pointer items-center justify-between rounded-xl border-2 border-gray-200/30 bg-white p-5 shadow-lg"
+						@click="router.push(`/profile/${user.username}`)"
 					>
 						<div>
 							<span class="text-[19px] text-gray-900">
@@ -16,7 +17,7 @@
 						<button
 							type="submit"
 							class="focus:shadow:md mt-2 h-8 w-18 transform cursor-pointer rounded-xl bg-[#276FBF] text-[15px] text-white transition duration-250 ease-in-out hover:scale-105 hover:bg-[#1e5390] hover:shadow-lg focus:bg-[#153a64] active:scale-95 disabled:bg-gray-300 disabled:text-gray-800 disabled:hover:scale-100 disabled:hover:shadow-none"
-							@click="followingTargetUser(user)"
+							@click.stop="followingTargetUser(user)"
 							:disabled="hasFollowTargetUser(user.username)"
 							v-if="user.username != GUInfo.username && !isMyProfile?.value"
 						>
@@ -30,7 +31,8 @@
 			<div class="grid gap-5 px-5 pb-5">
 				<div v-for="user in targetUserFollowInfo.value.followersList" :key="user.username">
 					<div
-						class="overfollow-y-auto flex h-20 w-full items-center justify-between rounded-xl border-2 border-gray-200/30 bg-white p-5 shadow-lg"
+						class="overfollow-y-auto flex h-20 w-full cursor-pointer items-center justify-between rounded-xl border-2 border-gray-200/30 bg-white p-5 shadow-lg"
+						@click="router.push(`/profile/${user.username}`)"
 					>
 						<div>
 							<span class="text-[19px] text-gray-900">
@@ -42,7 +44,7 @@
 						<button
 							type="submit"
 							class="focus:shadow:md mt-2 h-8 w-18 transform cursor-pointer rounded-xl bg-[#276FBF] text-[15px] text-white transition duration-250 ease-in-out hover:scale-105 hover:bg-[#1e5390] hover:shadow-lg focus:bg-[#153a64] active:scale-95 disabled:bg-gray-300 disabled:text-gray-800 disabled:hover:scale-100 disabled:hover:shadow-none"
-							@click="followingTargetUser(user)"
+							@click.stop="followingTargetUser(user)"
 							:disabled="hasFollowTargetUser(user.username)"
 							v-if="user.username != GUInfo.username"
 						>
@@ -60,6 +62,7 @@ import { type Ref } from "vue";
 import { useStores } from "../../pinia/Stores";
 import type { DataFormat, Follow } from "../../service/UserFollowHandler";
 import ScrollWrapper from "../wrappers/ScrollWrapper.vue";
+import router from "../../router/RouteConfiguration";
 const { GUInfo } = useStores();
 
 const Props = defineProps<{

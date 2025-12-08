@@ -1,7 +1,7 @@
 <template>
 	<div
 		v-if="boxVisable"
-		class="fixed top-6 right-6 z-60 w-80 rounded-md border-l-4 bg-white p-4 shadow-lg"
+		class="fixed top-6 right-6 z-60 w-80 cursor-pointer rounded-md border-l-4 bg-white p-4 shadow-lg"
 		:class="[Animate, msgStyle]"
 		@click="box_exit"
 	>
@@ -170,7 +170,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { ref, watch, computed } from "vue";
 import { storeToRefs } from "pinia";
 import { useStores } from "../../pinia/Stores";
 
@@ -201,8 +201,8 @@ function box_exit() {
 		MBox.closeMsgBox(); //避免直接操作全局状态塞状态action里了
 	}, 500);
 }
-let Duration = 10000;
 function box_enter() {
+	let Duration = 10000;
 	// 消除延时关闭
 	clearTimeout(timer);
 	clearTimeout(timerExit);
@@ -234,6 +234,7 @@ function box_enter() {
 	}, Duration);
 }
 function msgBoxUser(Op: boolean) {
+	console.log(Op);
 	if (Op) {
 		box_enter();
 	} else {
@@ -241,9 +242,10 @@ function msgBoxUser(Op: boolean) {
 	}
 }
 const { isErrorBox, isAcceptBox, isWarningBox, isInfoBox } = storeToRefs(MBox);
-watch([isErrorBox, isAcceptBox, isWarningBox, isInfoBox], ([error, accept, warning, info]) => {
-	msgBoxUser(error || accept || warning || info);
-});
+const isAnyBox = computed(
+	() => isErrorBox.value || isAcceptBox.value || isWarningBox.value || isInfoBox.value
+);
+watch(isAnyBox, (val) => msgBoxUser(val));
 </script>
 
 <style scoped lang="scss">

@@ -1,0 +1,349 @@
+<template>
+	<div class="h-full w-full overflow-auto px-30">
+		<div class="mb-10 pt-15 text-2xl">
+			<svg
+				xmlns="http://www.w3.org/2000/svg"
+				width="30"
+				height="30"
+				viewBox="0 0 24 24"
+				fill="none"
+				stroke="currentColor"
+				stroke-width="2"
+				stroke-linecap="round"
+				stroke-linejoin="round"
+				class="mr-2 inline-block cursor-pointer align-middle transition-all duration-500 hover:scale-110"
+				@click="router.back()"
+			>
+				<polyline points="15 18 9 12 15 6" />
+			</svg>
+			创建新文章
+		</div>
+		<div class="grid gap-5 px-5">
+			<div>
+				<label
+					for="account"
+					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
+				>
+					标题
+				</label>
+				<input
+					v-model="articleData.title"
+					placeholder="标题 30字以内"
+					type="text"
+					maxlength="30"
+					required
+					id="title"
+					class="w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+				/>
+			</div>
+
+			<div>
+				<label
+					for="tags"
+					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
+				>
+					标签
+					<span class="m-5"></span>
+					<span class="text-sm text-gray-500"
+						>*标签以英文标点 <span class="text-2xl text-amber-700">，</span>分割</span
+					>
+				</label>
+				<input
+					v-model="tagsString"
+					placeholder="标签 不超过10个标签，每个标签不超过10字符"
+					maxlength="109"
+					type="text"
+					id="tags"
+					required
+					class="w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+				/>
+			</div>
+
+			<div>
+				<label
+					for="readingTime"
+					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
+				>
+					建议阅读时间 (分钟)
+				</label>
+				<div class="relative">
+					<input
+						v-model="articleData.readingTime"
+						placeholder="不超过750"
+						type="number"
+						min="1"
+						max="750"
+						id="readingTime"
+						required
+						class="relative w-35 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+					/>
+					<span class="pointer-events-none absolute top-[10.1px] left-24 text-gray-600"
+						>分钟</span
+					>
+				</div>
+			</div>
+			<div>
+				<label
+					for="summary"
+					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
+				>
+					简介
+				</label>
+				<div class="relative">
+					<textarea
+						v-model="articleData.summary"
+						placeholder="简介 200字以内,必填项"
+						type="text"
+						id="summary"
+						required
+						maxlength="200"
+						class="h-auto w-full resize-none overflow-hidden rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 pb-8 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+					/>
+					<span
+						class="pointer-events-none absolute right-3 bottom-3 text-gray-600"
+						:class="textLength"
+					>
+						{{ articleData.summary.length }} / 200
+					</span>
+				</div>
+			</div>
+			<div>
+				<label
+					for="cover"
+					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
+				>
+					封面图片
+					<button
+						type="submit"
+						class="focus:shadow:xl ml-5 h-8 w-20 transform cursor-pointer rounded-lg bg-gray-900 text-white transition duration-250 ease-in-out hover:scale-105 hover:bg-gray-800 hover:shadow-md focus:bg-gray-900 focus:ring-1 focus:ring-gray-900 focus:ring-offset-1 active:scale-95"
+						@click="displayUploadImg = true"
+					>
+						上传图片
+					</button>
+				</label>
+				<div class = "w-90 h-auto mt-1">
+					<img 
+						v-show = "coverIsValid"
+						@load="coverIsValid = true"
+						@error="coverIsValid = false"
+						:src = "`${nowTempCoverUrl}`" class ="rounded-xl mt-1"></img>
+					<div v-show="!coverIsValid" class = "text-lg mt-10 underline">
+						图片无效或未添加
+					</div>
+				</div>
+			
+			</div>
+			<div class = ' border-b-2 border-gray-200/90 my-3 mt-9'></div>
+			<div class = "h-full w-full ">
+				<div
+					for="summary"
+					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
+				>
+					正文
+			</div>
+				<div class="h-[90vh] mt-3">
+					<MdEditor
+						:style="{ height: '100%', flex: 1, minHeight: '0', width: '100%' }"
+						v-model="state.content"
+						:theme="state.theme"
+						:previewTheme="state.preview"
+					/>
+				</div>
+			</div>
+			<div class="grid h-20 w-full justify-end items-center mb-5">
+				<button
+				@click = "createArticleData()"
+				class="text-xl focus:shadow:lg h-11 w-30 transform cursor-pointer rounded-xl bg-gray-900 text-white transition duration-250 ease-in-out hover:scale-105 hover:bg-gray-800 hover:shadow-xl focus:bg-gray-900 focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 active:scale-95"
+			>
+				保存
+			</button>
+			</div>
+		</div>
+	</div>
+	<div v-if = "displayUploadImg">
+		<UploadImg :is-fixed="true" :width-rate="3" :height-rate="2" @accept="gotCover" @close = "displayUploadImg = false"></UploadImg>
+	</div>
+	
+</template>
+
+<script setup lang="ts">
+import { computed, onMounted, reactive, ref } from "vue";
+import { useRoute, useRouter } from "vue-router";
+import { createArticle, updateArticle } from "../api/Article";
+import { useStores } from "../pinia/Stores";
+import { MdEditor, type Themes } from "md-editor-v3";
+import "md-editor-v3/lib/style.css";
+import UploadImg from "../components/pop-up/UploadImg.vue";
+import { blobToUniquePng } from "../service/FileSave";
+import { uploadFile } from "../api/FIle";
+import { validateArticleInput, validateCoverLink, validateURL } from "../service/ArticleAuthorization";
+const displayUploadImg = ref(false)
+const isUploadNewImg = ref(false);
+const textLength = computed(() => {
+	if (articleData.value.summary.length >= 190) {
+		return "text-red-900";
+	}
+});
+const tagsString = computed({
+  get() {
+    return articleData.value.tags.join(",")
+  },
+  set(val) {
+    articleData.value.tags = val.split(",").map(t => t.trim()).filter(Boolean)
+  }
+})
+const router = useRouter();
+const { MBox, AppFlow } = useStores();
+const coverIsValid = ref(true);
+const resourcesURL = import.meta.env.VITE_RESOURCES_URL;
+const nowTempCoverUrl = ref("")
+const imgFile = ref<Blob>()
+const articleData = ref({
+		title: "",
+		category: "未分类",
+		tags: [""],
+		summary: "",
+		URL: "/Resources/article/default/markdown/Default.md",
+		coverLink: "",
+		readingTime: undefined,
+});
+const state = reactive({
+	content: "",
+	theme: "light" as Themes,
+	preview: "vuepress" as Themes,
+});
+function gotCover(img:Blob){
+	nowTempCoverUrl.value = URL.createObjectURL(img);
+	imgFile.value = img;
+	displayUploadImg.value = false;
+	isUploadNewImg.value = true;
+}
+async function uploadCover(articleId:number) {
+	if(!imgFile.value){
+		return;
+	}
+	const pngFile = blobToUniquePng(imgFile.value as Blob)
+		const coverData = new FormData()
+		coverData.append("file", pngFile) // 文件
+		coverData.append("resource", "article")
+		coverData.append("objectId", articleId.toString())
+		coverData.append("subType", "cover")
+		const response = await uploadFile(coverData)
+		const url = response.data.data.url 
+		if(url)
+			articleData.value.coverLink = url;
+}
+async function uploadMarkdown(articleId:number) {
+	const file = new File([state.content], `${Date.now()}.md`, { type: "text/markdown" });
+		const mdData = new FormData()
+		mdData.append("file", file) // 文件
+		mdData.append("resource", "article")
+		mdData.append("objectId", articleId.toString())
+		mdData.append("subType", "markdown")
+		const response = await uploadFile(mdData)
+		const url:string = response.data.data.url 
+		if(url)
+			articleData.value.URL = url;
+}
+async function createArticleData(){
+	try{
+		if(articleData.value.coverLink == ""){
+			articleData.value.coverLink = '/Resources/article/default/cover/Default.png'
+		}//先传采用默认元素
+		const checkInfo = validateArticleInput(articleData.value);
+		if (checkInfo) {
+			MBox.useMsgBox(checkInfo.msgType, checkInfo.Title, checkInfo.Text);
+			return;
+		} 
+		const response = await createArticle(articleData.value)
+		
+		const articleId = response.data.data.articleId
+		console.log('id',articleId);
+		console.log('数据',articleData.value)
+		try{
+			await uploadMarkdown(articleId);
+			const checkMarkdown = validateURL(articleData.value.URL)
+
+			await uploadCover(articleId);
+			const checkCover = validateCoverLink(articleData.value.coverLink)
+
+			if(!checkCover&&!checkMarkdown&&imgFile.value != undefined){
+					await updateArticle(articleId,articleData.value)
+					MBox.useMsgBox("Accept", "创建成功", "文章创建成功");
+					router.replace(`/article/${articleId}`)
+			}
+			else{
+				if(checkCover){
+				articleData.value.coverLink = '/Resources/article/default/cover/Default.png'
+				MBox.useMsgBox('Warning', '封面图片错误', checkCover);
+				}
+				if(checkMarkdown){
+					articleData.value.URL = '/Resources/article/default/markdown/Default.md'
+					MBox.useMsgBox('Warning', '创建文章链接错误', checkMarkdown);
+				}	
+				if(imgFile.value == undefined){
+					articleData.value.coverLink = '/Resources/article/default/cover/Default.png'
+					MBox.useMsgBox('Warning', '封面图片不能为空', '请上传封面图片');				
+				}
+				router.replace(`/article/editor/${articleId}`)
+				await updateArticle(articleId,articleData.value)
+			}
+			//大概逻辑是首先上传部分数据并验证格式并创建帖子以默认文件方式，随后传输文件，在传输文件的过程中，如果出现文件有但传不上去,会报错，验证没传的文件若发现链接有问题，对应参数使用默认值不更新
+		}catch(error){
+			router.replace(`/article/editor/${articleId}`)
+			throw error
+		}
+	}
+	catch (error: any) {
+		const code = error?.response?.data?.code;
+
+		switch (code) {
+		case 100102: {
+			MBox.useMsgBox("Error", "输入格式错误", '请检查您的输入');
+			break;
+		}
+		case 700100:{
+			MBox.useMsgBox("Error", "上传失败", "上传参数缺失");
+			break;
+		}
+		case 700101:{
+			MBox.useMsgBox("Error", "上传失败", "未知错误，请联系管理员");
+			break;
+		}
+		case 100106:{
+			MBox.useMsgBox("Error", "用户登录态失效", "请刷新重试");
+			break;
+		}
+		case 500103:{
+			MBox.useMsgBox("Error", "数据库未知错误", "未知错误，请联系管理员");
+			break;
+		}
+		case 200101:{
+			MBox.useMsgBox("Error", "系统错误", "未知错误，请联系管理员");
+			break;
+		}
+		default:
+			MBox.useMsgBox("Error", "更新失败", "发生未知错误，请联系管理员");
+			break;
+		}
+	}
+}
+
+
+onMounted(async () => {
+	state.content = await fetch(`${resourcesURL}/${articleData.value.URL}`).then((res) =>
+			res.text()
+		);
+	AppFlow.closeTopBar = true;
+	// window.addEventListener("resize", handleResize);
+});
+</script>
+
+<style scoped lang="scss">
+input[type="number"]::-webkit-inner-spin-button,
+input[type="number"]::-webkit-outer-spin-button {
+	-webkit-appearance: none;
+	margin: 0;
+}
+</style>
+

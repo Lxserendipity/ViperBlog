@@ -1,11 +1,11 @@
 <template>
-	<div class="grid h-auto w-full grid-cols-1 items-start">
+	<div class="grid h-auto w-full snap-start grid-cols-1 items-start">
 		<!-- 标题 -->
 		<div class="grid h-full w-full grid-cols-1 rounded-xl bg-[#F4F3EE] shadow-xl">
 			<!-- Banner -->
 			<div class="h-[400px] w-full overflow-hidden">
 				<img
-					:src="`${staticURL}/${userInfo.bannerLink}`"
+					:src="`${resourcesURL}${userInfo.bannerLink}`"
 					class="h-full w-full object-cover"
 				/>
 			</div>
@@ -13,11 +13,11 @@
 			<div class="grid h-45 grid-cols-[25vw_1fr_20vw] gap-5">
 				<div class="relative mb-10 grid h-33 w-full place-items-end overflow-visible">
 					<img
-						:src="`${staticURL}/${userInfo.avatarLink}`"
+						:src="`${resourcesURL}${userInfo.avatarLink}`"
 						class="cs-title__img border-radius absolute bottom-0 m-5 h-50 w-50 rounded-full border-6 border-[#F4F3EE] bg-white object-cover shadow-lg"
 					/>
 				</div>
-				<div class="grid grid-rows-[60px_20px_auto_1fr] items-center gap-3">
+				<div class="grid grid-rows-[60px_23px_auto_1fr] items-center gap-3">
 					<div
 						class="grid h-full items-end truncate overflow-hidden text-[29px] text-gray-900"
 					>
@@ -59,7 +59,7 @@
 		</div>
 
 		<!-- 详细内容面板 -->
-		<div class="grid h-screen w-full snap-start grid-cols-[20vw_1fr] gap-5">
+		<div class="grid h-screen w-full snap-start grid-cols-[20vw_1fr] gap-5 pt-5">
 			<!-- 左手部分 -->
 			<div class="mt-10 ml-15 grid grid-cols-1 grid-rows-[auto_auto_1fr] gap-10">
 				<div
@@ -94,7 +94,7 @@
 					:style="{ opacity: opacity }"
 				>
 					<img
-						:src="`${staticURL}/${userInfo.avatarLink}`"
+						:src="`${resourcesURL}${userInfo.avatarLink}`"
 						class="border-radius mb-1 h-25 w-25 rounded-full bg-white object-cover"
 					/>
 					<div class="mt-2 ml-1 grid grid-rows-2 items-center gap-1 overflow-hidden">
@@ -139,7 +139,7 @@
 			<div class="m-10 overflow-hidden rounded-3xl bg-gray-50 px-3 py-10 shadow-xl">
 				<component
 					:is="selectedOption"
-					v-bind="{ ...componentProps, ...componentRequired }"
+					v-bind="{ ...componentProps, ...(componentRequired as any) }"
 				/>
 			</div>
 		</div>
@@ -151,13 +151,12 @@ import { useRoute, useRouter } from "vue-router";
 import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { getUserDetails } from "../api/User";
 import { useStores } from "../pinia/Stores";
-import PostList from "../components/profile/PostList.vue";
+import ArticleList from "../components/profile/ArticleList.vue";
 import FollowList from "../components/profile/FollowList.vue";
 import type { Follow, DataFormat } from "../service/UserFollowHandler";
 import UserDetailsHandler from "../components/profile/UserDetailsHandler.vue";
 const { MBox, GUInfo, AppFlow } = useStores();
 
-const staticURL = import.meta.env.VITE_STATIC_URL;
 const route = useRoute();
 const router = useRouter();
 const targetUsername = ref<string>(
@@ -166,14 +165,18 @@ const targetUsername = ref<string>(
 const isMyProfile = ref(false);
 const isAdmin = ref(false);
 const userInfo = ref({
-	bannerLink: `img/banner/Default.jpg`,
-	avatarLink: `img/avatar/DefaultUserAvatar.png`,
+	bannerLink: `/Resources/user/default/banner/Default.png`,
+	avatarLink: `/Resources/user/default/avatar/DefaultUserAvatar.png`,
+	nickname: "......",
+	username: "......",
+	bio: "",
 });
+
 const targetUserFollowInfo = ref<DataFormat>();
 const selfFollowInfo = ref<DataFormat>();
 const targetFollowDesc = ref("+ 关注");
 const selectedLabel = ref("帖子");
-
+const resourcesURL = import.meta.env.VITE_RESOURCES_URL;
 const displayScrollbar = ref(false);
 
 const opacity = computed(() => {
@@ -191,10 +194,11 @@ const menuItems = ref([
 	{ label: "个人信息", condition: isMyProfile },
 	{ label: "用户管理", condition: isAdmin },
 ]);
+
 const selectedOption = computed(() => {
 	switch (selectedLabel.value) {
 		case "帖子":
-			return PostList;
+			return ArticleList;
 		case "关注":
 			return FollowList;
 		case "粉丝":
@@ -202,44 +206,44 @@ const selectedOption = computed(() => {
 		case "个人信息":
 			return UserDetailsHandler;
 		case "用户管理":
-			return PostList;
+			return UserDetailsHandler;
 	}
-	return PostList;
+	return ArticleList;
 });
-const componentProps = ref(
-	computed(() => {
-		switch (selectedLabel.value) {
-			case "帖子":
-				return {};
-			case "关注":
-				return {
-					targetUserFollowInfo: targetUserFollowInfo,
-					isMyProfile: isMyProfile,
-					type: "following",
-					onUpdateFollow: updateFollowHandler,
-				};
-			case "粉丝":
-				return {
-					targetUserFollowInfo: targetUserFollowInfo,
-					type: "followers",
-					onUpdateFollow: updateFollowHandler,
-				};
-			case "个人信息":
-				return { userInfo: userInfo, isMyProfile: isMyProfile };
-			case "用户管理":
-				return {};
-			default:
-				return {};
-		}
-	})
-);
+const componentProps = computed(() => {
+	switch (selectedLabel.value) {
+		case "帖子":
+			return {
+				targetUsername: targetUsername.value,
+				isMyProfile: isMyProfile.value,
+				isAdmin: isAdmin.value,
+			};
+		case "关注":
+			return {
+				targetUserFollowInfo: targetUserFollowInfo,
+				isMyProfile: isMyProfile,
+				type: "following",
+				onUpdateFollow: updateFollowHandler,
+			};
+		case "粉丝":
+			return {
+				targetUserFollowInfo: targetUserFollowInfo,
+				type: "followers",
+				onUpdateFollow: updateFollowHandler,
+			};
+		case "个人信息":
+			return { userInfo: userInfo, isMyProfile: isMyProfile };
+		//暂时没写
+		case "用户管理":
+			return { userInfo: userInfo, isMyProfile: isMyProfile };
+		default:
+			return {};
+	}
+});
 const componentRequired = { displayScrollbar: displayScrollbar };
 
 async function getDetails() {
-	//---------------------------------------------------------------
-	console.log(userInfo, staticURL);
-	console.log(`${staticURL}/${userInfo.value.bannerLink}`);
-	//---------------------------------------------------------------
+	console.log(`${resourcesURL}/${userInfo.value.avatarLink}`);
 	targetUsername.value = Array.isArray(route.params.username)
 		? route.params.username[0]
 		: route.params.username;
@@ -289,6 +293,16 @@ watch(
 	() => AppFlow.scrollRate,
 	(newVal) => {
 		displayScrollbar.value = newVal >= 0.98 ? true : false;
+	}
+);
+watch(
+	() => AppFlow.scrollTop,
+	(newVal) => {
+		if (newVal >= 570) {
+			AppFlow.switchTopBar = true;
+		} else {
+			AppFlow.switchTopBar = false;
+		}
 	}
 );
 watch(

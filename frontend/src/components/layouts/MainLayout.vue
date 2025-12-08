@@ -19,8 +19,15 @@
 			<Content class="cs-lay__content" />
 		</div>
 		<transition name="bottomHeader">
-			<div class="cs-lay__bottomHeader" v-show="AppFlow.switchTopBar && !AppFlow.closeTopBar">
-				<BottomHeader :is_click="is_click" @click_hbg="click_hbg"></BottomHeader>
+			<div
+				class="cs-lay__bottomHeader grid place-items-center"
+				v-show="AppFlow.switchTopBar && !AppFlow.closeTopBar"
+			>
+				<BottomHeader
+					:is_click="is_click"
+					@click_hbg="click_hbg"
+					class="w-auto"
+				></BottomHeader>
 			</div>
 		</transition>
 	</div>
@@ -109,16 +116,11 @@ watch(
 	}
 	@include e(bottomHeader) {
 		position: fixed;
-		right: 0;
 		bottom: 60px;
-		left: 0;
 		margin: auto;
 		z-index: 5;
 		height: $header-height;
-		width: 500px;
-		border-radius: 20px;
-		background-color: white;
-		box-shadow: 2px 2px 20px rgba(173, 173, 173, 0.181);
+		width: 100%;
 	}
 }
 

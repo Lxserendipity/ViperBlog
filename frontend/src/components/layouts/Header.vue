@@ -3,7 +3,7 @@
 		class="cs-header grid grid-cols-2 grid-rows-1 items-center justify-between border-gray-300 pr-10 shadow-2xl"
 	>
 		<!-- 左半边 -->
-		<div class="flex place-items-center justify-self-start">
+		<div class="flex place-items-center gap-2 justify-self-start">
 			<div
 				:class="['cs-hamburger', { active: is_click }, 'cs-header__hbg']"
 				@click="$emit('click_hbg')"
@@ -13,17 +13,25 @@
 				<div></div>
 			</div>
 			<span
-				class="cs-header__title cursor-pointer text-[#252422] hover:text-blue-800"
+				class="cs-header__title cursor-pointer text-xl text-[#252422] transition-all duration-500 hover:text-blue-600"
 				@click="router.push('/Home')"
 			>
-				Header
+				EaseBlog
 			</span>
 		</div>
 		<!-- 右半边 -->
 		<div class="flex place-items-center gap-6 justify-self-end">
-			<div>title2</div>
+			<div
+				class="flex cursor-pointer items-center transition-all duration-200 hover:scale-103"
+				@click="router.push('article/editor/new')"
+			>
+				<span class="mr-2 text-xl font-light text-[#fcc911dc]">+</span>
+				<span class="flex items-center font-semibold"> 发布文章 </span>
+			</div>
 			<div>title3</div>
-			<UserDropDown></UserDropDown>
+			<div class="w-max-50">
+				<UserDropDown></UserDropDown>
+			</div>
 			<div>title1</div>
 
 			<!-- <div class ="flex place-items-center justify-self-end gap-6 w-50"></div> -->

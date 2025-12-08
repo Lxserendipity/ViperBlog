@@ -1,7 +1,7 @@
 from flask import request
 
 from models.database.user_operation import create_follow, UnknownDatabaseError, UserNotFoundError, \
-    OperationAlreadyExist, get_follow_list, InvalidOperation
+    OperationAlreadyExist, get_follow_list, InvalidOperation, is_following, get_user_info
 from utils.response import response as res
 from utils.token import check_token
 
@@ -28,3 +28,19 @@ def get_follow_list_handler(username):
     except UserNotFoundError:
         return res(100106, 404, "User not found")
     return res(400201, 200, "Success",data)
+
+def check_is_following(target_username):
+    Token = request.cookies.get('Token')
+    if Token:
+        try:
+            payload = check_token(Token)
+            requester_username = get_user_info(payload['UUID'])['username']
+            result = is_following(requester_username,target_username)
+            return res(400201,200,'Success',{'result':result})
+        except UserNotFoundError:
+            return res(100106, 404, "User not found")
+        except Exception as e:
+            return res(500103, 500, "Database Unknown Error",str(e))
+    else:
+        return res(100104, 401, "User Not Login")
+

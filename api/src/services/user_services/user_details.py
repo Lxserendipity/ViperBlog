@@ -12,6 +12,5 @@ def retrieve_user_details_handler(target_username):
         data = get_user_details(payload["UUID"],target_username)
     except UserNotFoundError:
         return res(100106, 404, 'User Not Found')
-    print(data)
     return res(400203, 200, 'Success', data=data)
 

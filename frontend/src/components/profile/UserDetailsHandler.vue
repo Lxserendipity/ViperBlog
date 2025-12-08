@@ -27,7 +27,10 @@
 								/>
 								<button
 									class="mx-5 w-17 transform rounded-lg bg-[#276FBF] px-4 py-0.5 text-white shadow-lg transition duration-250 ease-in-out hover:scale-103 hover:bg-[#1e5390] focus:bg-[#153a64] active:scale-97"
-									@click="updateUser({ nickname: newNickname })"
+									@click="
+										(updateUser({ nickname: newNickname }),
+										(GUInfo.nickname = newNickname))
+									"
 								>
 									提交
 								</button>
@@ -42,6 +45,28 @@
 						邮箱：
 						<div class="font-normal">
 							{{ userInfo.value.email }}
+						</div>
+					</div>
+					<div class="grid grid-cols-[130px_1fr]">
+						头像：
+						<div>
+							<span
+								@click="displayUploadAvatar = true"
+								class="cursor-pointer font-normal hover:text-blue-800"
+							>
+								更换头像
+							</span>
+						</div>
+					</div>
+					<div class="grid grid-cols-[130px_1fr]">
+						横幅：
+						<div>
+							<span
+								@click="displayUploadBanner = true"
+								class="cursor-pointer font-normal hover:text-blue-800"
+							>
+								更换横幅
+							</span>
 						</div>
 					</div>
 					<div class="grid grid-cols-[130px_1fr]">
@@ -158,6 +183,24 @@
 			</div>
 		</div>
 		<div class="grid w-full place-items-center text-gray-500">*点击对应项目以修改个人信息</div>
+		<div v-if="displayUploadBanner">
+			<UploadImg
+				:is-fixed="true"
+				:width-rate="3"
+				:height-rate="1"
+				@accept="gotBanner"
+				@close="displayUploadBanner = false"
+			></UploadImg>
+		</div>
+		<div v-if="displayUploadAvatar">
+			<UploadImg
+				:is-fixed="true"
+				:width-rate="1"
+				:height-rate="1"
+				@accept="gotAvatar"
+				@close="displayUploadAvatar = false"
+			></UploadImg>
+		</div>
 	</ScrollWrapper>
 </template>
 
@@ -167,7 +210,10 @@ import { useStores } from "../../pinia/Stores";
 import CitySelect from "../pop-up/CitySelect.vue";
 import ScrollWrapper from "../wrappers/ScrollWrapper.vue";
 import BrithdayInput from "../wrappers/BrithdayInput.vue";
-const { AppFlow, GUInfo } = useStores();
+import { blobToUniquePng } from "../../service/FileSave";
+import { uploadFile } from "../../api/FIle";
+import UploadImg from "../pop-up/UploadImg.vue";
+const { AppFlow, GUInfo, MBox } = useStores();
 const clickPosition = ref();
 const localityPosition = ref<HTMLElement | null>();
 const newNickname = ref("");
@@ -180,6 +226,56 @@ const Props = defineProps<{
 	displayScrollbar: Ref<boolean>;
 	isMyProfile: Ref<boolean>;
 }>();
+const displayUploadBanner = ref(false);
+const displayUploadAvatar = ref(false);
+
+async function gotBanner(img: Blob) {
+	try {
+		const pngFile = blobToUniquePng(img);
+		const formData = new FormData();
+		formData.append("file", pngFile);
+		formData.append("resource", "user");
+		formData.append("objectId", Props.userInfo.value.username);
+		formData.append("subType", "banner");
+
+		const response = await uploadFile(formData);
+		const url = response.data.data.url;
+		await updateUser({ bannerLink: url });
+	} catch (err: any) {
+		const code = err?.response?.data?.code;
+		if (code === 700100) {
+			MBox.useMsgBox("Error", "上传失败", "上传参数缺失");
+		} else if (code === 700101) {
+			MBox.useMsgBox("Error", "上传失败", "未知错误，请联系管理员");
+		} else {
+			MBox.useMsgBox("Error", "上传失败", err?.response?.data?.message || "请联系管理员");
+		}
+	}
+}
+async function gotAvatar(img: Blob) {
+	try {
+		const pngFile = blobToUniquePng(img);
+		const formData = new FormData();
+		formData.append("file", pngFile);
+		formData.append("resource", "user");
+		formData.append("objectId", Props.userInfo.value.username);
+		formData.append("subType", "avatar");
+
+		const response = await uploadFile(formData);
+		const url = response.data.data.url;
+		await updateUser({ avatarLink: url });
+		GUInfo.avatarLink = url;
+	} catch (err: any) {
+		const code = err?.response?.data?.code;
+		if (code === 700100) {
+			MBox.useMsgBox("Error", "上传失败", "上传参数缺失");
+		} else if (code === 700101) {
+			MBox.useMsgBox("Error", "上传失败", "未知错误，请联系管理员");
+		} else {
+			MBox.useMsgBox("Error", "上传失败", err?.response?.data?.message || "请联系管理员");
+		}
+	}
+}
 async function updateUser(data: object) {
 	const res = await GUInfo.updateUserInfo(Props.userInfo.value.username, data);
 	if (res) {

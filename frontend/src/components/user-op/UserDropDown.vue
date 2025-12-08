@@ -1,5 +1,5 @@
 <template>
-	<div class="grid w-40 place-items-center">
+	<div class="grid w-full place-items-center">
 		<transition name="login_register_button">
 			<div
 				v-if="loginRegisterBox"
@@ -37,7 +37,7 @@
 					class="cs-account flex h-11 w-auto cursor-pointer items-center gap-2 rounded-4xl bg-[#E5E5E599] p-2 pr-4 pl-4 text-black opacity-90 transition duration-500 hover:bg-[#E5e5e5] hover:opacity-100"
 				>
 					<img
-						:src="`${staticURL}/${GUInfo.avatarLink}`"
+						:src="`${resourcesURL}${GUInfo.avatarLink}`"
 						class="h-7 w-7 rounded-2xl object-cover"
 					/>
 					<div class="max-w-30 truncate overflow-hidden rounded-r-2xl pr-0.5 pl-0.5">
@@ -53,7 +53,7 @@
 						class="cs-account__dropDown grid-cols-1fr mt-4 grid place-items-center rounded-xl bg-white p-4 shadow-xl"
 					>
 						<img
-							:src="`${staticURL}/${GUInfo.avatarLink}`"
+							:src="`${resourcesURL}${GUInfo.avatarLink}`"
 							class="h-18 w-18 rounded-[100px] border-2 border-[#FCA311] object-cover"
 						/>
 						<div class="mt-2 flex text-center text-lg">
@@ -88,11 +88,11 @@ import { ref, watch } from "vue";
 import { useStores } from "../../pinia/Stores.ts";
 import { useRoute, useRouter } from "vue-router";
 
+const resourcesURL = import.meta.env.VITE_RESOURCES_URL;
 const dropDownShow = ref(false);
 const { GUInfo, MBox, AppFlow } = useStores();
 const route = useRoute();
 const router = useRouter();
-const staticURL = import.meta.env.VITE_STATIC_URL;
 const Props = defineProps<{
 	dropDownPrevent?: boolean;
 }>();

@@ -189,7 +189,7 @@ export function validateInput(input: UserInput): ValidationError | undefined {
 		const nicknameErrorInfo = validateNickname(input.nickname);
 		if (nicknameErrorInfo) {
 			return {
-				msgType: "Warining",
+				msgType: "Warning",
 				Title: "输入格式错误",
 				Text: nicknameErrorInfo,
 			};

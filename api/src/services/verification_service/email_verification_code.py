@@ -15,7 +15,6 @@ def verify_code_handler():
     verify_code = request.json.get("verify_code")
     email = request.json.get("email")
     rel_verify_code = get_rel_code(email)
-    print(verify_code)
     if verify_code == rel_verify_code:
         UUID = get_UUID(email)
         #提权
@@ -36,7 +35,6 @@ def send_code_handler():
     except UserNotFoundError:
         print('email not registered')
         return res(100106,404,'Email not registered')
-    print(email)
     try:
         EmailInputCheck(email=email)
     except ValueError:

@@ -35,4 +35,7 @@ export const checkUserExists = (targetUsername: string) =>
 export const createFollow = (targetUsername: string) => http.post(`/user/follow/${targetUsername}`);
 
 //GET 查询用户关注列表和粉丝列表
-export const getFollowList = (targetUsername: string) => http.get(`/user/follow/${targetUsername}`);
+export const getFollowList = (targetUsername: string) => http.get(`/user/follow/list/${targetUsername}`);
+
+//GET 查询用户是否关注某人
+export const isFollowing = (targetUsername: string) => http.get(`/user/following/${targetUsername}`);

@@ -8,9 +8,6 @@ from schemas.user_input_schemas import LoginInputCheck
 
 
 def login_handler():
-    print("login_handler")
-    #数据格式验证
-    print(request.get_json())
     try:
         LoginInputCheck(**request.get_json())
     except ValidationError as e:

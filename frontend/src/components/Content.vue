@@ -1,6 +1,6 @@
 <template>
 	<div class="h-full w-full">
-		<div class="fixed z-100 mt-[60px] ml-100 text-red-900">
+		<!-- <div class="fixed z-100 mt-[60px] ml-100 text-red-900">
 			{{ AppFlow.scrollRate }}
 		</div>
 		<div class="fixed z-100 mt-[60px] ml-200 text-red-900">
@@ -8,9 +8,9 @@
 		</div>
 		<div class="fixed text-blue-900">
 			{{ route.fullPath }}
-		</div>
+		</div> -->
 		<div
-			class="h-full w-full [scroll-snap-type:y_proximity] overflow-x-hidden overflow-y-auto bg-[#EEF0F2]"
+			class="h-full w-full [scroll-snap-type:y_proximity] overflow-x-hidden overflow-y-auto bg-[#f4f3f0]"
 			ref="scrollElement"
 			@scroll="updateScroll"
 		>
@@ -26,10 +26,6 @@ import { useStores } from "../pinia/Stores";
 const route = useRoute();
 const scrollElement = ref<HTMLElement | null>();
 const { AppFlow } = useStores();
-const lastTime = ref(Date.now());
-function pre(e: WheelEvent) {
-	e.preventDefault();
-}
 function updateScroll() {
 	if (scrollElement.value) {
 		let clientHeight = scrollElement.value.clientHeight; //浏览器高度

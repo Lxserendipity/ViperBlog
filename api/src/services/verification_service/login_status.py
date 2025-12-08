@@ -8,16 +8,13 @@ from models.database.user_operation import get_user_info, UserNotFoundError
 
 def login_status_handler():
     Token = request.cookies.get('Token')
-    print(Token)
     Res = res(100104, 200, 'Error')
     if Token:
-        try:
-            payload = check_token(Token)
-            UUID = payload["UUID"]
-            userData = get_user_info(UUID)
-            Res = res(400203,200,'Success',userData)
-        except jwt.InvalidTokenError:
-            Res = res(100105, 200, 'The token has expired')
+        #有关Token Interceptor已经检查过了
+        payload = check_token(Token)
+        UUID = payload["UUID"]
+        userData = get_user_info(UUID)
+        Res = res(400203,200,'Success',userData)
     else:
         Res = res(100104,200,'User is not logged in')
 

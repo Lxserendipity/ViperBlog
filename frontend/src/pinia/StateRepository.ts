@@ -30,6 +30,7 @@ export const useMsgBoxStore = defineStore(Names.msg_box, {
 			msgBoxButton2Content: string = ""
 		) {
 			this.closeMsgBox();
+			// console.log(this.isAcceptBox, this.isErrorBox, this.isInfoBox, this.isWarningBox);
 			this.msgBoxTitle = Title;
 			this.msgBoxText = Text;
 			this.msgBoxButton1Content = msgBoxButton1Content;
@@ -42,7 +43,7 @@ export const useMsgBoxStore = defineStore(Names.msg_box, {
 			}, 100);
 		},
 		closeMsgBox() {
-			this.$reset;
+			this.$reset();
 		},
 	},
 });
@@ -55,7 +56,7 @@ export const useGlobalUserInfoStore = defineStore(Names.user_info, {
 			isUserRecoveringPassword: false,
 			isLogin: false,
 			permissionLevel: 0,
-			avatarLink: "img/avatar/DefaultUserAvatar.png",
+			avatarLink: "/Resources/user/default/avatar/DefaultUserAvatar.png",
 		};
 	},
 	actions: {
