@@ -1,7 +1,6 @@
 from flask import request
-from models.database.user_operation import get_user_details, modify_user_details, get_user_info, get_permission_level, \
-    UserNotFoundError
-from utils.token import check_token
+from models.database.user_operation import get_user_details, UserNotFoundError
+from authorization_server.token import check_token
 from utils.response import response as res
 
 ##所有人都能查到，只不过不同身份查到的不一样

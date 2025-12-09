@@ -4,7 +4,7 @@ from pymysql import DatabaseError
 from models.database.article_operation import get_recommendations_base_info, get_following_articles, get_user_articles
 from models.database.user_operation import UserNotFoundError
 from utils.response import response
-from utils.token import check_token
+from authorization_server.token import check_token
 
 
 def article_recommendations_handler():

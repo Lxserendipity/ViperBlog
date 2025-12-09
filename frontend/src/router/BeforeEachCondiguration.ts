@@ -12,6 +12,8 @@ async function beforeEachConfiguration(
 	const { MBox, GUInfo, AppFlow } = useStores();
 	//只做验证失败，next交给最后
 	//跳转首页
+	AppFlow.closeTopBar = false;
+	AppFlow.switchTopBar = false;
 	if (to.path == "/") {
 		next("/Home");
 		return;
@@ -25,13 +27,19 @@ async function beforeEachConfiguration(
 		} else {
 			GUInfo.resetGUInfo();
 			AppFlow.isReady = true;
-			if (response.data.code != 100104) {
+			if (response.data.code != 100104 && response.data.code!=100105) {
 				MBox.useMsgBox("Error", "用户登录态失效", "请重新登录");
 				next("/Home");
 				return;
 			}
 		}
-	} catch (error) {
+	} catch (error:any) {
+		const code = error.response.data.code;
+		if(code == 100105){
+			MBox.useMsgBox("Error", "用户登录态过期", "请重新登录");
+			next("/Home");
+			return;
+		}
 		MBox.useMsgBox("Error", "服务器错误", "请联系管理员");
 		GUInfo.resetGUInfo();
 		AppFlow.isReady = true;

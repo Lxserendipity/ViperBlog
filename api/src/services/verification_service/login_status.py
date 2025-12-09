@@ -1,9 +1,8 @@
 #其实是通过拦截器检测
-import jwt
 from flask import request
 from utils.response import response as res, response_delete_token
-from utils.token import check_token
-from models.database.user_operation import get_user_info, UserNotFoundError
+from authorization_server.token import check_token
+from models.database.user_operation import get_user_info
 
 
 def login_status_handler():
@@ -20,5 +19,5 @@ def login_status_handler():
 
     TempToken = request.cookies.get('TempToken')
     if TempToken:
-        Res = response_delete_token('TempToken',Res)
+        Res = response_delete_token(Res,'TempToken')
     return Res

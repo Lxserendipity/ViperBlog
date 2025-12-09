@@ -1,13 +1,12 @@
 from flask import request
 from pydantic import ValidationError
 from sqlalchemy.exc import DatabaseError
-from datetime import datetime
 
-from models.database.article_operation import create_article, get_author_UUID
-from models.database.user_operation import get_user_info, UserNotFoundError
+from models.database.article_operation import create_article
+from models.database.user_operation import UserNotFoundError
 from schemas.article_info_schemas import ArticleInfoCheck
 from utils.response import response
-from utils.token import check_token
+from authorization_server.token import check_token
 
 
 def create_article_handler():

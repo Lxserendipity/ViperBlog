@@ -3,7 +3,7 @@ from flask import request
 from models.database.user_operation import create_follow, UnknownDatabaseError, UserNotFoundError, \
     OperationAlreadyExist, get_follow_list, InvalidOperation, is_following, get_user_info
 from utils.response import response as res
-from utils.token import check_token
+from authorization_server.token import check_token
 
 
 def create_follow_handler(to_username):

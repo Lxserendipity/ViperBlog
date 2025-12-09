@@ -175,7 +175,7 @@ import { MdEditor, type Themes } from "md-editor-v3";
 import "md-editor-v3/lib/style.css";
 import UploadImg from "../components/pop-up/UploadImg.vue";
 import { blobToUniquePng } from "../service/FileSave";
-import { uploadFile } from "../api/FIle";
+import { uploadFile } from "../api/OtherServer.ts";
 import { validateArticleInput, validateCoverLink, validateURL } from "../service/ArticleAuthorization";
 const displayUploadImg = ref(false)
 const isUploadNewImg = ref(false);
@@ -235,16 +235,16 @@ function gotCover(img:Blob){
 }
 async function uploadCover() {
 	const pngFile = blobToUniquePng(imgFile.value as Blob)
-		const coverData = new FormData()
-		coverData.append("file", pngFile) // 文件
-		coverData.append("resource", "article")
-		coverData.append("objectId", targetArticleID.value)
-		coverData.append("subType", "cover")
-		const response = await uploadFile(coverData)
-		console.log(response)
-		const url = response.data.data.url 
-		if(url)
-			articleData.value.articleInfo.coverLink = url;
+	const coverData = new FormData()
+	coverData.append("file", pngFile) // 文件
+	coverData.append("resource", "article")
+	coverData.append("objectId", targetArticleID.value)
+	coverData.append("subType", "cover")
+	const response = await uploadFile(coverData)
+	console.log(response)
+	const url = response.data.data.url 
+	if(url)
+		articleData.value.articleInfo.coverLink = url;
 }
 async function uploadMarkdown() {
 	const file = new File([state.content], `${Date.now()}.md`, { type: "text/markdown" });
@@ -267,11 +267,13 @@ async function updateArticleData(){
 			MBox.useMsgBox(checkInfo.msgType, checkInfo.Title, checkInfo.Text);
 			return;
 		} 
-		await uploadCover();
-		const checkCover = validateCoverLink(articleData.value.articleInfo.coverLink)
-		if(checkCover){
-			MBox.useMsgBox('Warning', '封面图片错误', checkCover);
-			return;
+		if(imgFile.value){
+			await uploadCover();
+			const checkCover = validateCoverLink(articleData.value.articleInfo.coverLink)
+			if(checkCover){
+				MBox.useMsgBox('Warning', '封面图片错误', checkCover);
+				return;
+			}
 		}
 		await uploadMarkdown();
 		const checkMarkdown = validateURL(articleData.value.articleInfo.URL)

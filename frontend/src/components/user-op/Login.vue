@@ -126,24 +126,28 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from "vue";
+import { onMounted, ref } from "vue";
 import { validateEmail, validateInput, validateUsername } from "../../service/UserAuthorization";
 import { loginUser } from "../../api/User";
 import { useStores } from "../../pinia/Stores";
+import { getDeviceId } from "../../service/getDeviceId";
 
 const { GUInfo, MBox, AppFlow } = useStores();
 const password = ref("");
 const account = ref("");
 const rememberMe = ref(false);
-
 const userInfo = ref<{
 	password: string;
 	email?: string;
 	username?: string;
+	deviceId: string;
 }>({
 	password: "",
+	deviceId: "",
 });
-
+onMounted(async () => {
+	userInfo.value.deviceId = await getDeviceId();
+});
 async function userInfoCheck() {
 	const checkInfo = validateInput({
 		account: account.value,
@@ -175,6 +179,10 @@ async function userInfoCheck() {
 					MBox.useMsgBox("Error", "密码错误", "请核对您的登录凭证与密码");
 				} else if (errorCode == 100108) {
 					MBox.useMsgBox("Error", "用户已登录", "请不要重复登录");
+				} else if (errorCode == 600102) {
+					MBox.useMsgBox("Error", "设备异常", "请检查你的设备");
+				} else if (errorCode == 500102) {
+					MBox.useMsgBox("Error", "数据库异常", "请联系管理员");
 				}
 			});
 	} else {

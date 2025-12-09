@@ -1,12 +1,11 @@
 import jwt
 from flask import request
-from pydantic import ValidationError
 from sqlalchemy.exc import SQLAlchemyError, DatabaseError
 
 from models.database.article_operation import article_exist, get_author_UUID, delete_article, ArticleNotFoundError
 from models.database.user_operation import get_user_info, UserNotFoundError
 from utils.response import response
-from utils.token import check_token
+from authorization_server.token import check_token
 
 
 def delete_article_handler(article_id):

@@ -3,7 +3,7 @@ from pydantic import ValidationError
 from models.database.user_operation import modify_user_password
 from schemas.user_input_schemas import PasswordInputCheck
 from utils.response import response as res
-from utils.token import check_token
+from authorization_server.token import check_token
 
 
 def modify_password_handler():

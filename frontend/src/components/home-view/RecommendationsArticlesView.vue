@@ -225,7 +225,7 @@ const articles = ref([
 		category: "开发",
 		tags: ["Vue", "Tailwind", "Flask"],
 		summary: "感谢使用",
-		coverLink: `/Resourse/article/default/cover/Default.png`,
+		coverLink: `/Resources/article/default/cover/Default.png`,
 		readingTime: "10",
 	},
 ]);

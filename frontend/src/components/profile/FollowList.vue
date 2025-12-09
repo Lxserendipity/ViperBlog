@@ -2,6 +2,12 @@
 	<div class="h-full w-full">
 		<ScrollWrapper :displayScrollbar="displayScrollbar" v-show="type == 'following'">
 			<div class="grid gap-5 px-5 pb-5">
+				<div
+					v-if="targetUserFollowInfo.value.followingList.length === 0"
+					class="flex w-full content-center justify-center text-xl text-gray-600"
+				>
+					您还没有关注任何人~
+				</div>
 				<div v-for="user in targetUserFollowInfo.value.followingList" :key="user.username">
 					<div
 						class="overfollow-y-auto flex h-20 w-full cursor-pointer items-center justify-between rounded-xl border-2 border-gray-200/30 bg-white p-5 shadow-lg"
@@ -29,6 +35,12 @@
 		</ScrollWrapper>
 		<ScrollWrapper :displayScrollbar="displayScrollbar" v-show="type == 'followers'">
 			<div class="grid gap-5 px-5 pb-5">
+				<div
+					v-if="targetUserFollowInfo.value.followersList.length === 0"
+					class="flex w-full content-center justify-center text-xl text-gray-600"
+				>
+					您还没有粉丝~
+				</div>
 				<div v-for="user in targetUserFollowInfo.value.followersList" :key="user.username">
 					<div
 						class="overfollow-y-auto flex h-20 w-full cursor-pointer items-center justify-between rounded-xl border-2 border-gray-200/30 bg-white p-5 shadow-lg"
@@ -62,7 +74,8 @@ import { type Ref } from "vue";
 import { useStores } from "../../pinia/Stores";
 import type { DataFormat, Follow } from "../../service/UserFollowHandler";
 import ScrollWrapper from "../wrappers/ScrollWrapper.vue";
-import router from "../../router/RouteConfiguration";
+import { useRouter } from "vue-router";
+const router = useRouter();
 const { GUInfo } = useStores();
 
 const Props = defineProps<{

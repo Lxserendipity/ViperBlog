@@ -1,4 +1,4 @@
-from TEST.get_forever_token import fToken_bp
+from authorization_server.route.token import Token_bp
 from .auth import Auth_bp
 from .article import article_bp
 from .file import File_bp
@@ -13,5 +13,5 @@ def register_blueprint(app):
     app.register_blueprint(verification_bp, url_prefix='/api/verification')
     app.register_blueprint(security_bp, url_prefix='/api/security')
     app.register_blueprint(article_bp, url_prefix='/api/article')
-    app.register_blueprint(fToken_bp, url_prefix='')
-    app.register_blueprint(File_bp, url_prefix='/api/file')
+    app.register_blueprint(File_bp, url_prefix='/file')
+    app.register_blueprint(Token_bp, url_prefix='/authorization')

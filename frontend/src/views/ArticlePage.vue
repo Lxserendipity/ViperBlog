@@ -130,11 +130,11 @@
 		</div>
 
 		<div
-			class="mt-30 grid min-h-100 grid-cols-[590px_1fr] justify-between gap-15 overflow-visible px-65 text-black"
+			class="mt-30 grid min-h-100 grid-cols-[590px_1fr] justify-between gap-15 overflow-visible px-65 pb-30 text-black"
 			id="article-content"
 		>
 			<div v-html="content" class="markdown-body"></div>
-			<div class="h-full w-full" id="toc" v-if="toc.length > 0">
+			<div class="mb-10 h-full" id="toc" v-if="toc.length > 0">
 				<div
 					class="h-auto w-65 rounded-xl bg-gray-200 p-3"
 					:style="tocStyle() as CSSProperties"

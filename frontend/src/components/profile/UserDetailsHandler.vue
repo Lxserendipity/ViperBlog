@@ -211,7 +211,7 @@ import CitySelect from "../pop-up/CitySelect.vue";
 import ScrollWrapper from "../wrappers/ScrollWrapper.vue";
 import BrithdayInput from "../wrappers/BrithdayInput.vue";
 import { blobToUniquePng } from "../../service/FileSave";
-import { uploadFile } from "../../api/FIle";
+import { uploadFile } from "../../api/OtherServer.ts";
 import UploadImg from "../pop-up/UploadImg.vue";
 const { AppFlow, GUInfo, MBox } = useStores();
 const clickPosition = ref();

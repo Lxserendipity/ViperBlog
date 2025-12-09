@@ -103,7 +103,7 @@ class OperationAlreadyExist(Exception):
 class InvalidOperation(Exception):
     pass
 
-def create_user(email,username,password):
+def create_user(email,username,password,deviceId=None):
     Session = SessionLocal()
     register_query = Session.query(UserAuth).filter((UserAuth.Email == email) & (UserAuth.Username == username)).first()
     if register_query is not None:
@@ -130,7 +130,7 @@ def create_user(email,username,password):
     Session.close()
     return UUID
 
-def user_login_check(password,email=None,username=None):
+def user_login_check(password,email=None,username=None,deviceId = None):
     Session = SessionLocal()
     if email is not None:
         user_query = Session.query(UserAuth).filter(UserAuth.Email == email).first()

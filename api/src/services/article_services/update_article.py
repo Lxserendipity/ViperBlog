@@ -7,7 +7,7 @@ from models.database.article_operation import article_exist, get_author_UUID, up
 from models.database.user_operation import UserNotFoundError, get_user_info
 from schemas.article_info_schemas import ArticleInfoCheck
 from utils.response import response
-from utils.token import check_token
+from authorization_server.token import check_token
 
 
 def update_article_handler(article_id):

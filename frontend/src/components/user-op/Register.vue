@@ -154,10 +154,11 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onMounted, ref, watch } from "vue";
 import { validateInput } from "../../service/UserAuthorization";
 import { registerUser } from "../../api/User";
 import { useStores } from "../../pinia/Stores";
+import { getDeviceId } from "../../service/getDeviceId";
 
 const { GUInfo, MBox, AppFlow } = useStores();
 const userInfo = ref({
@@ -166,8 +167,11 @@ const userInfo = ref({
 	password: "",
 	passwordAuth: "",
 	agreement: false,
+	deviceId: "",
 });
-
+onMounted(async () => {
+	userInfo.value.deviceId = await getDeviceId();
+});
 async function userInfoCheck() {
 	const checkInfo = validateInput(userInfo.value);
 	if (!checkInfo) {
@@ -175,6 +179,7 @@ async function userInfoCheck() {
 			email: userInfo.value.email,
 			password: userInfo.value.password,
 			username: userInfo.value.username,
+			deviceId: userInfo.value.deviceId,
 		})
 			.then((response) => {
 				console.log("then", response.data);
@@ -211,6 +216,10 @@ async function userInfoCheck() {
 					MBox.useMsgBox("Error", "未知错误", "请联系管理员（伟大的李奇运大人）");
 				} else if (errorCode == 100108) {
 					MBox.useMsgBox("Error", "用户已登录", "请不要重复登录");
+				} else if (errorCode == 600102) {
+					MBox.useMsgBox("Error", "设备异常", "请检查你的设备");
+				} else if (errorCode == 500102) {
+					MBox.useMsgBox("Error", "数据库异常", "请联系管理员");
 				}
 			});
 	} else {

@@ -57,6 +57,13 @@ const routes: Array<RouteRecordRaw> = [
 		meta: {
 			requiresLogin: true,
 		},
+	},
+	{
+		path: "/",
+		component: HomePage,
+		meta: {
+			requiresLogin: false,
+		},
 	}
 ];
 

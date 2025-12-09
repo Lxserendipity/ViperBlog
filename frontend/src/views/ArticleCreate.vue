@@ -175,7 +175,7 @@ import { MdEditor, type Themes } from "md-editor-v3";
 import "md-editor-v3/lib/style.css";
 import UploadImg from "../components/pop-up/UploadImg.vue";
 import { blobToUniquePng } from "../service/FileSave";
-import { uploadFile } from "../api/FIle";
+import { uploadFile } from "../api/OtherServer.ts";
 import { validateArticleInput, validateCoverLink, validateURL } from "../service/ArticleAuthorization";
 const displayUploadImg = ref(false)
 const isUploadNewImg = ref(false);

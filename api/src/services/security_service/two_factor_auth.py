@@ -3,8 +3,8 @@ from pydantic import ValidationError
 
 from models.database.user_operation import verify_password, UserPasswordError
 from schemas.user_input_schemas import PasswordInputCheck
-from utils.response import response as res,response_token as res_t
-from utils.token import check_token, create_token
+from utils.response import response as res, response_set_cookies
+from authorization_server.token import check_token, create_token
 
 
 def two_factor_auth_handler():
@@ -31,5 +31,8 @@ def two_factor_auth_handler():
         return res(100107,400,"Invalid Password")
     except:
         return res(500103,500,"Unknown database error")
-    token = create_token({'UUID': payload['UUID'], "permission_level": 10}, validityPeriod=60*10)
-    return res_t(token,600201,200,'Success',token_name = 'TempToken')
+
+    resp = res(600201,200,'Success')
+    token = create_token({'UUID': payload['UUID'], "permission_level": 10}, validity_period=60 * 20)
+    resp = response_set_cookies(resp,token,token_name='TempToken',validity_period = 60 * 20)
+    return resp

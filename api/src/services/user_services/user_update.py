@@ -3,7 +3,7 @@ from pydantic import ValidationError
 
 from models.database.user_operation import get_user_info, get_permission_level, modify_user_details, get_UUID
 from schemas.user_input_schemas import DetailsInputCheck
-from utils.token import check_token
+from authorization_server.token import check_token
 from utils.response import response as res
 
 def user_update_handler(target_username):

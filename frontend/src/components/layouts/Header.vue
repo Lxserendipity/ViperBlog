@@ -23,7 +23,7 @@
 		<div class="flex place-items-center gap-6 justify-self-end">
 			<div
 				class="flex cursor-pointer items-center transition-all duration-200 hover:scale-103"
-				@click="router.push('article/editor/new')"
+				@click="router.push('/article/editor/new')"
 			>
 				<span class="mr-2 text-xl font-light text-[#fcc911dc]">+</span>
 				<span class="flex items-center font-semibold"> 发布文章 </span>

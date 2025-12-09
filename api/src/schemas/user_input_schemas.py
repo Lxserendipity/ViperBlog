@@ -45,6 +45,7 @@ class LoginInputCheck(BaseModel):
     password : str = Field(min_length=6,max_length=25)
     email : EmailStr|None = None
     username : str|None = Field(default=None,min_length=3,max_length=15)
+    deviceId : str = Field()
     @model_validator(mode='after')
     def check_exist(self):
         if not self.email and not self.username:
@@ -70,6 +71,7 @@ class RegisterInputCheck(BaseModel):
     username:str=Field(min_length=3,max_length=15)
     email:EmailStr
     password:str=Field(min_length=6,max_length=25)
+    deviceId : str = Field()
     @field_validator("password")
     def validate_username(cls, username):
         pattern = r"^[a-zA-Z0-9_]+$"
