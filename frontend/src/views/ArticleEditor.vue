@@ -147,6 +147,7 @@
 						v-model="state.content"
 						:theme="state.theme"
 						:previewTheme="state.preview"
+						@onUploadImg="onUploadImg"
 					/>
 				</div>
 			</div>
@@ -177,6 +178,7 @@ import UploadImg from "../components/pop-up/UploadImg.vue";
 import { blobToUniquePng } from "../service/FileSave";
 import { uploadFile } from "../api/OtherServer.ts";
 import { validateArticleInput, validateCoverLink, validateURL } from "../service/ArticleAuthorization";
+import { checkImg } from "../service/FileCheck.ts";
 const displayUploadImg = ref(false)
 const isUploadNewImg = ref(false);
 const textLength = computed(() => {
@@ -222,11 +224,36 @@ const articleData = ref({
 		readingTime: 20,
 	},
 });
+
 const state = reactive({
 	content: "",
 	theme: "light" as Themes,
 	preview: "vuepress" as Themes,
 });
+
+const mdResources = ref<{
+	files : Array<File>,
+	urls : Array<string>
+}>({
+	files :[],
+	urls:[]
+})
+
+
+const onUploadImg = async (files:Array<File>, callback:any) => {
+	let tempUrls:Array<String> = []
+	for (const file of files){
+		if(!checkImg(file)){
+			continue;
+		}
+		const url = URL.createObjectURL(file);
+		mdResources.value.files.push(file);
+		mdResources.value.urls.push(url);
+		tempUrls.push(url);
+	}
+	callback(tempUrls.map((item) => item));
+}
+
 function gotCover(img:Blob){
 	nowTempCoverUrl.value = URL.createObjectURL(img);
 	imgFile.value = img;
@@ -236,29 +263,53 @@ function gotCover(img:Blob){
 async function uploadCover() {
 	const pngFile = blobToUniquePng(imgFile.value as Blob)
 	const coverData = new FormData()
-	coverData.append("file", pngFile) // 文件
+	coverData.append("files", pngFile) // 文件
 	coverData.append("resource", "article")
 	coverData.append("objectId", targetArticleID.value)
 	coverData.append("subType", "cover")
 	const response = await uploadFile(coverData)
 	console.log(response)
-	const url = response.data.data.url 
-	if(url)
-		articleData.value.articleInfo.coverLink = url;
+	const urls = response.data.data.urls
+	if(urls)
+		articleData.value.articleInfo.coverLink = urls[0];
 }
 async function uploadMarkdown() {
-	const file = new File([state.content], `${Date.now()}.md`, { type: "text/markdown" });
-		const mdData = new FormData()
-		mdData.append("file", file) // 文件
-		mdData.append("resource", "article")
-		mdData.append("objectId", targetArticleID.value)
-		mdData.append("subType", "markdown")
-		const response = await uploadFile(mdData)
-		console.log(response)
-		const url:string = response.data.data.url 
-		console.log('url:',url)
-		if(url)
-			articleData.value.articleInfo.URL = url;
+	//先传资源
+	if(mdResources.value.files.length){
+		const mdResData = new FormData();
+		mdResData.append("resource", "article");
+		mdResData.append("objectId", articleData.value.articleInfo.articleId.toString());
+		mdResData.append("subType", "resources");
+		mdResData.append("clearFolder", "false");
+		mdResources.value.files.forEach((file) => {
+			const pngFile = blobToUniquePng(file);
+			mdResData.append("files", pngFile); // 多次 append 同一个 key
+		});
+		const resResponse = await uploadFile(mdResData);
+		const newUrls = resResponse.data.data.urls;
+		newUrls.forEach((newUrl:string, index:number) => {
+			let oldUrl = mdResources.value.urls[index];
+			oldUrl = oldUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const regex = new RegExp(oldUrl, "g");
+			const fullNewUrl = `${resourcesURL}${newUrl}`;
+			console.log(fullNewUrl,oldUrl)
+			state.content = state.content.replace(regex, fullNewUrl);
+		});
+	}
+	
+	const uuid = crypto.randomUUID();
+	const file = new File([state.content], `${uuid}.md`, { type: "text/markdown" });
+	const mdData = new FormData()
+	mdData.append("files", file) // 文件
+	mdData.append("resource", "article")
+	mdData.append("objectId", targetArticleID.value)
+	mdData.append("subType", "markdown")
+	const response = await uploadFile(mdData)
+	console.log(response)
+	const urls:string = response.data.data.urls 
+	console.log('urls:',urls)
+	if(urls)
+		articleData.value.articleInfo.URL = urls[0];
 }
 async function updateArticleData(){
 	try{

@@ -42,7 +42,7 @@ province_city_data = {
 }
 
 class LoginInputCheck(BaseModel):
-    password : str = Field(min_length=6,max_length=25)
+    password : str = Field(min_length=64,max_length=64)
     email : EmailStr|None = None
     username : str|None = Field(default=None,min_length=3,max_length=15)
     deviceId : str = Field()
@@ -62,15 +62,14 @@ class LoginInputCheck(BaseModel):
         return username
     @field_validator("password")
     def validate_password(cls, password):
-        pattern = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$"
-        if not re.match(pattern, password):
-            raise ValueError("密码必须包含大小写字母和数字")
+        if not re.fullmatch(r"[a-fA-F0-9]{64}", password):
+            raise ValueError("密码格式校验错误")
         return password
 
 class RegisterInputCheck(BaseModel):
     username:str=Field(min_length=3,max_length=15)
     email:EmailStr
-    password:str=Field(min_length=6,max_length=25)
+    password:str=Field(min_length=64,max_length=64)
     deviceId : str = Field()
     @field_validator("password")
     def validate_username(cls, username):
@@ -78,22 +77,21 @@ class RegisterInputCheck(BaseModel):
         if not re.match(pattern, username):
             raise ValueError("用户名只能包含字母、数字和下划线，不能包含特殊字符或空格")
         return username
+    @field_validator("password")
     def validate_password(cls, password):
-        pattern = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$"
-        if not re.match(pattern, password):
-            raise ValueError("密码必须包含大小写字母和数字")
+        if not re.fullmatch(r"[a-fA-F0-9]{64}", password):
+            raise ValueError("密码格式校验错误")
         return password
 
 class EmailInputCheck(BaseModel):
     email:EmailStr
 
 class PasswordInputCheck(BaseModel):
-    password : str = Field(min_length=6,max_length=25)
+    password : str = Field(min_length=64,max_length=64)
     @field_validator("password")
     def validate_password(cls, password):
-        pattern = r"^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$"
-        if not re.match(pattern, password):
-            raise ValueError("密码必须包含大小写字母和数字")
+        if not re.fullmatch(r"[a-fA-F0-9]{64}", password):
+            raise ValueError("密码格式校验错误")
         return password
 class DetailsInputCheck(BaseModel):
     nickname: Annotated[str | None, Field(min_length=3, max_length=15)] = None

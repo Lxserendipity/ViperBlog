@@ -130,11 +130,17 @@
 		</div>
 
 		<div
-			class="mt-30 grid min-h-100 grid-cols-[590px_1fr] justify-between gap-15 overflow-visible px-65 pb-30 text-black"
+			class="mx-65 mt-20 grid min-h-100 grid-cols-[minmax(0,1fr)_260px] justify-between gap-15 overflow-hidden pb-30 text-black"
 			id="article-content"
 		>
-			<div v-html="content" class="markdown-body"></div>
-			<div class="mb-10 h-full" id="toc" v-if="toc.length > 0">
+			<!-- <div v-html="content" class="markdown-body"></div> -->
+			<MdPreview
+				v-model="content"
+				previewTheme="cyanosis"
+				class="markdown-body"
+				codeTheme="stackoverflow"
+			/>
+			<div class="my-10 h-full" id="toc" v-if="toc.length > 0">
 				<div
 					class="h-auto w-65 rounded-xl bg-gray-200 p-3"
 					:style="tocStyle() as CSSProperties"
@@ -176,6 +182,9 @@ import { useStores } from "../pinia/Stores";
 import ScrollWrapper from "../components/wrappers/ScrollWrapper.vue";
 import { md } from "../service/MarkdownIt";
 import { isFollowingUser } from "../service/UserFollowHandler";
+import { MdPreview } from "md-editor-v3";
+import "md-editor-v3/lib/style.css";
+import "highlight.js/styles/stackoverflow-light.css";
 
 const activeId = ref("");
 
@@ -331,6 +340,13 @@ watch(
 <style lang="scss">
 .markdown-body {
 	background-color: transparent !important;
+}
+.md-editor-preview pre code,
+.md-editor-preview-wrapper pre code,
+.md-editor-content pre code {
+	padding-left: 0 !important;
+	margin-left: 0 !important;
+	text-indent: 0 !important;
 }
 h1,
 h2,

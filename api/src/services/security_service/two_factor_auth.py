@@ -28,11 +28,11 @@ def two_factor_auth_handler():
     try:
         verify_password(payload['UUID'],input_password)
     except UserPasswordError:
-        return res(100107,400,"Invalid Password")
+        return res(100107,400,"Invalid PasswordHash")
     except:
         return res(500103,500,"Unknown database error")
 
     resp = res(600201,200,'Success')
-    token = create_token({'UUID': payload['UUID'], "permission_level": 10}, validity_period=60 * 20)
+    token = create_token({'UUID': payload['UUID'], "permission_level": 10}, validity_period=60 * 5)
     resp = response_set_cookies(resp,token,token_name='TempToken',validity_period = 60 * 20)
     return resp

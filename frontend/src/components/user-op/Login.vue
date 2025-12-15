@@ -131,6 +131,7 @@ import { validateEmail, validateInput, validateUsername } from "../../service/Us
 import { loginUser } from "../../api/User";
 import { useStores } from "../../pinia/Stores";
 import { getDeviceId } from "../../service/getDeviceId";
+import { sha256Hex } from "../../service/HashEncode";
 
 const { GUInfo, MBox, AppFlow } = useStores();
 const password = ref("");
@@ -154,7 +155,7 @@ async function userInfoCheck() {
 		password: password.value,
 	});
 	if (!checkInfo) {
-		userInfo.value.password = password.value;
+		userInfo.value.password = await sha256Hex(password.value);
 		if (!validateEmail(account.value)) {
 			userInfo.value.email = account.value;
 		} else if (!validateUsername(account.value)) {

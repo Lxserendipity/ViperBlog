@@ -15,10 +15,19 @@ def verify_code_handler():
     verify_code = request.json.get("verify_code")
     email = request.json.get("email")
     rel_verify_code = get_rel_code(email)
+    try:
+        EmailInputCheck(email=email)
+    except ValueError:
+        return res(600102,400, 'Email format error')
+
     if verify_code == rel_verify_code:
-        UUID = get_UUID(email)
+        try:
+            UUID = get_UUID(email=email)
+        except UserNotFoundError:
+            print('email not registered')
+            return res(100106, 404, 'Email not registered')
         #提权
-        token = create_token({'UUID':UUID,"permission_level": 10}, validity_period=60*20)
+        token = create_token({'UUID':UUID,"permission_level": 10}, validity_period=60 * 5)
         #给下一步重置密码用
         data = {
             'nickname' : get_user_info(UUID)["nickname"]
@@ -32,14 +41,15 @@ def send_code_handler():
     #将id和code缓存
     #向某个邮箱发送
     email = request.json.get("email")
+
+    try:
+        EmailInputCheck(email=email)
+    except ValueError:
+        return res(600102,400, 'Email format error')
     try:
         get_UUID(email=email)
     except UserNotFoundError:
         print('email not registered')
         return res(100106,404,'Email not registered')
-    try:
-        EmailInputCheck(email=email)
-    except ValueError:
-        return res(600102,400, 'Email format error')
     send_email_code(email)
     return res(600201,200,'Success')

@@ -147,6 +147,7 @@
 						v-model="state.content"
 						:theme="state.theme"
 						:previewTheme="state.preview"
+						@onUploadImg="onUploadImg"
 					/>
 				</div>
 			</div>
@@ -168,7 +169,7 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
-import { useRoute, useRouter } from "vue-router";
+import { useRouter } from "vue-router";
 import { createArticle, updateArticle } from "../api/Article";
 import { useStores } from "../pinia/Stores";
 import { MdEditor, type Themes } from "md-editor-v3";
@@ -177,6 +178,7 @@ import UploadImg from "../components/pop-up/UploadImg.vue";
 import { blobToUniquePng } from "../service/FileSave";
 import { uploadFile } from "../api/OtherServer.ts";
 import { validateArticleInput, validateCoverLink, validateURL } from "../service/ArticleAuthorization";
+import { checkImg } from "../service/FileCheck.ts";
 const displayUploadImg = ref(false)
 const isUploadNewImg = ref(false);
 const textLength = computed(() => {
@@ -208,10 +210,30 @@ const articleData = ref({
 		readingTime: undefined,
 });
 const state = reactive({
-	content: "",
+	content:"",
 	theme: "light" as Themes,
-	preview: "vuepress" as Themes,
+	preview: "cyanosis" as Themes,
 });
+const mdResources = ref<{
+	files : Array<File>,
+	urls : Array<string>
+}>({
+	files :[],
+	urls:[]
+})
+const onUploadImg = async (files:Array<File>, callback:any) => {
+	let tempUrls:Array<String> = []
+	for (const file of files){
+		if(!checkImg(file)){
+			continue;
+		}
+		const url = URL.createObjectURL(file);
+		mdResources.value.files.push(file);
+		mdResources.value.urls.push(url);
+		tempUrls.push(url);
+	}
+	callback(tempUrls.map((item) => item));
+}
 function gotCover(img:Blob){
 	nowTempCoverUrl.value = URL.createObjectURL(img);
 	imgFile.value = img;
@@ -224,26 +246,51 @@ async function uploadCover(articleId:number) {
 	}
 	const pngFile = blobToUniquePng(imgFile.value as Blob)
 		const coverData = new FormData()
-		coverData.append("file", pngFile) // 文件
+		coverData.append("files", pngFile) // 文件
 		coverData.append("resource", "article")
 		coverData.append("objectId", articleId.toString())
 		coverData.append("subType", "cover")
 		const response = await uploadFile(coverData)
-		const url = response.data.data.url 
-		if(url)
-			articleData.value.coverLink = url;
+		const urls = response.data.data.urls
+		if(urls)
+			articleData.value.coverLink = urls[0];
 }
 async function uploadMarkdown(articleId:number) {
-	const file = new File([state.content], `${Date.now()}.md`, { type: "text/markdown" });
-		const mdData = new FormData()
-		mdData.append("file", file) // 文件
-		mdData.append("resource", "article")
-		mdData.append("objectId", articleId.toString())
-		mdData.append("subType", "markdown")
-		const response = await uploadFile(mdData)
-		const url:string = response.data.data.url 
-		if(url)
-			articleData.value.URL = url;
+	//先传资源
+	if(mdResources.value.files.length){
+		const mdResData = new FormData();
+		mdResData.append("resource", "article");
+		mdResData.append("objectId", articleId.toString());
+		mdResData.append("subType", "resources");
+		mdResData.append("clearFolder", "false");
+		mdResources.value.files.forEach((file) => {
+			const pngFile = blobToUniquePng(file);
+			mdResData.append("files", pngFile); // 多次 append 同一个 key
+		});
+		const resResponse = await uploadFile(mdResData);
+		const newUrls = resResponse.data.data.urls;
+		newUrls.forEach((newUrl:string, index:number) => {
+			let oldUrl = mdResources.value.urls[index];
+			oldUrl = oldUrl.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+			const regex = new RegExp(oldUrl, "g");
+			const fullNewUrl = `${resourcesURL}${newUrl}`;
+			console.log(fullNewUrl,oldUrl)
+			state.content = state.content.replace(regex, fullNewUrl);
+		});
+	}
+	
+	//再传文件
+	const uuid = crypto.randomUUID();
+	const file = new File([state.content], `${uuid}.md`, { type: "text/markdown" });
+	const mdData = new FormData()
+	mdData.append("files", file) // 文件
+	mdData.append("resource", "article")
+	mdData.append("objectId", articleId.toString())
+	mdData.append("subType", "markdown")
+	const response = await uploadFile(mdData)
+	const urls:string = response.data.data.urls
+	if(urls)
+		articleData.value.URL = urls[0];
 }
 async function createArticleData(){
 	try{

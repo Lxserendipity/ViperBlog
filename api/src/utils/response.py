@@ -14,7 +14,7 @@ def response(code,status,message, data=None):
     res.headers['X-Content-Type-Options'] = 'nosniff'
     return res
 
-def response_set_cookies (res,token,token_name = 'Token', validity_period=30*60):
+def response_set_cookies (res,token,token_name = 'Token', validity_period=12):
     now = datetime.datetime.utcnow()
     res.set_cookie(
         key = token_name,

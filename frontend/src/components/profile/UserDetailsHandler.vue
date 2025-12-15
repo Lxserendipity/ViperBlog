@@ -188,7 +188,7 @@
 				:is-fixed="true"
 				:width-rate="3"
 				:height-rate="1"
-				@accept="gotBanner"
+				@accept="updateBanner"
 				@close="displayUploadBanner = false"
 			></UploadImg>
 		</div>
@@ -197,7 +197,7 @@
 				:is-fixed="true"
 				:width-rate="1"
 				:height-rate="1"
-				@accept="gotAvatar"
+				@accept="updateAvatar"
 				@close="displayUploadAvatar = false"
 			></UploadImg>
 		</div>
@@ -229,18 +229,18 @@ const Props = defineProps<{
 const displayUploadBanner = ref(false);
 const displayUploadAvatar = ref(false);
 
-async function gotBanner(img: Blob) {
+async function updateBanner(img: Blob) {
 	try {
 		const pngFile = blobToUniquePng(img);
 		const formData = new FormData();
-		formData.append("file", pngFile);
+		formData.append("files", pngFile);
 		formData.append("resource", "user");
 		formData.append("objectId", Props.userInfo.value.username);
 		formData.append("subType", "banner");
 
 		const response = await uploadFile(formData);
-		const url = response.data.data.url;
-		await updateUser({ bannerLink: url });
+		const urls = response.data.data.urls;
+		await updateUser({ bannerLink: urls[0] });
 	} catch (err: any) {
 		const code = err?.response?.data?.code;
 		if (code === 700100) {
@@ -252,19 +252,19 @@ async function gotBanner(img: Blob) {
 		}
 	}
 }
-async function gotAvatar(img: Blob) {
+async function updateAvatar(img: Blob) {
 	try {
 		const pngFile = blobToUniquePng(img);
 		const formData = new FormData();
-		formData.append("file", pngFile);
+		formData.append("files", pngFile);
 		formData.append("resource", "user");
 		formData.append("objectId", Props.userInfo.value.username);
 		formData.append("subType", "avatar");
 
 		const response = await uploadFile(formData);
-		const url = response.data.data.url;
-		await updateUser({ avatarLink: url });
-		GUInfo.avatarLink = url;
+		const urls = response.data.data.urls;
+		await updateUser({ avatarLink: urls[0] });
+		GUInfo.avatarLink = urls[0];
 	} catch (err: any) {
 		const code = err?.response?.data?.code;
 		if (code === 700100) {

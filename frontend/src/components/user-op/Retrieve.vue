@@ -31,14 +31,11 @@
 		>
 			<!-- 邮箱 -->
 			<div>
-				<label
-					for="email"
-					class="block h-7 text-sm font-medium text-gray-700"
-					>邮箱</label
-				>
+				<label for="email" class="block h-7 text-sm font-medium text-gray-700">邮箱</label>
 				<div class="relative flex w-full items-center">
 					<input
 						v-model="userInfo.email"
+						:disabled="isSendCode"
 						placeholder="you@example.com"
 						type="email"
 						id="email"
@@ -83,9 +80,7 @@
 			class="relative grid h-4 grid-cols-[1fr_auto_1fr] grid-rows-1 items-center justify-center pt-1.5"
 		>
 			<hr class="border-t border-gray-300" />
-			<span class="flex w-auto justify-center px-3 text-xs text-gray-500"
-				>或使用</span
-			>
+			<span class="flex w-auto justify-center px-3 text-xs text-gray-500">或使用</span>
 			<hr class="border-t border-gray-300" />
 		</div>
 
@@ -109,21 +104,21 @@
 </template>
 
 <script setup lang="ts">
-import { ref } from 'vue';
-import { validateInput } from '../../service/UserAuthorization';
-import { sendAuthCode, verifyAuthCode } from '../../api/User.ts';
-import { useStores } from '../../pinia/Stores.ts';
+import { ref } from "vue";
+import { validateInput } from "../../service/UserAuthorization";
+import { sendAuthCode, verifyAuthCode } from "../../api/User.ts";
+import { useStores } from "../../pinia/Stores.ts";
 
 const { GUInfo, MBox, AppFlow } = useStores();
-const sendCodeButtonText = ref('获取验证码');
+const sendCodeButtonText = ref("获取验证码");
 const isSendCode = ref(false);
 const time = ref();
 
 const userInfo = ref({
-	email: '',
+	email: "",
 });
 
-const emailVerifyCode = ref('');
+const emailVerifyCode = ref("");
 async function userInfoCheck() {
 	//验证码没写，搭了个框架
 	const checkInfo = validateInput(userInfo.value);
@@ -136,15 +131,11 @@ async function userInfoCheck() {
 			.then((response) => {
 				GUInfo.isUserRecoveringPassword = true;
 				GUInfo.nickname = response.data.data.nickname;
-				AppFlow.toPage('ResetPassword');
+				AppFlow.toPage("ResetPassword");
 			})
 			.catch((error) => {
 				if (error.response.data.code == 600101) {
-					MBox.useMsgBox(
-						'Error',
-						'验证码错误或已过期',
-						'请您重新检查邮箱中的验证码'
-					);
+					MBox.useMsgBox("Error", "验证码错误或已过期", "请您重新检查邮箱中的验证码");
 				}
 			});
 	} else {
@@ -158,33 +149,25 @@ async function sendCode() {
 		await sendAuthCode({ email: userInfo.value.email })
 			.then(() => {
 				isSendCode.value = true;
-				sendCodeButtonText.value = '重新发送';
+				sendCodeButtonText.value = "重新发送";
 				let clock = 60;
-				time.value = '（' + clock + '）';
+				time.value = "（" + clock + "）";
 				const Timer = setInterval(() => {
 					clock--;
-					time.value = '（' + clock + '）';
+					time.value = "（" + clock + "）";
 					if (clock === 0) {
 						clearInterval(Timer);
 						time.value = null;
-						sendCodeButtonText.value = '获取验证码';
+						sendCodeButtonText.value = "获取验证码";
 					}
 				}, 1000);
-				MBox.useMsgBox('Accept', '验证码已发送', '请查看您的邮箱');
+				MBox.useMsgBox("Accept", "验证码已发送", "请查看您的邮箱");
 			})
 			.catch((error) => {
 				if (error.response.data.code == 100106) {
-					MBox.useMsgBox(
-						'Error',
-						'邮箱未注册',
-						'请检查邮箱输入是否正确'
-					);
+					MBox.useMsgBox("Error", "邮箱未注册", "请检查邮箱输入是否正确");
 				} else {
-					MBox.useMsgBox(
-						'Error',
-						'发送验证码错误',
-						'查看后端send_code_handler'
-					);
+					MBox.useMsgBox("Error", "发送验证码错误", "查看后端send_code_handler");
 					console.log(error.response);
 				}
 			});

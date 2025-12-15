@@ -28,7 +28,7 @@ class UserAuth(Base):
     UUID = Column(String(36),nullable=False,primary_key=True)
     Email = Column(String(25),nullable=False)
     Username = Column(String(15),nullable=False)
-    Password = Column(String(25),nullable=False)
+    PasswordHash = Column(String(60),nullable=False)
     PermissionLevel = Column(INT, nullable = False)
     Nickname = Column(String(100))
     LastLoginAt = Column(DateTime)
@@ -119,7 +119,7 @@ def create_user(email,username,password,deviceId=None):
         while Session.query(UserAuth).filter(UserAuth.UUID == UUID).first():
             UUID = str(uuid.uuid4())
 
-        new_user = UserAuth(Username = username, Email=email, Password=password, UUID=UUID,LastLoginAt=datetime.datetime.now().replace(microsecond=0),Nickname=username,PermissionLevel=1)
+        new_user = UserAuth(Username = username, Email=email, PasswordHash=password, UUID=UUID,LastLoginAt=datetime.datetime.now().replace(microsecond=0),Nickname=username,PermissionLevel=1)
         new_user_profile=UserProfile(UUID = UUID,Bio='该用户还没有个人签名',  CreatedAt=datetime.datetime.now().replace(microsecond=0), AvatarLink='/Resources/user/default/avatar/DefaultUserAvatar.png',BannerLink='/Resources/user/default/banner/Default.png')
         #缺少默认头像和条幅
         Session.add(new_user)
@@ -130,7 +130,7 @@ def create_user(email,username,password,deviceId=None):
     Session.close()
     return UUID
 
-def user_login_check(password,email=None,username=None,deviceId = None):
+def login_user(password, email=None, username=None, deviceId = None):
     Session = SessionLocal()
     if email is not None:
         user_query = Session.query(UserAuth).filter(UserAuth.Email == email).first()
@@ -140,30 +140,29 @@ def user_login_check(password,email=None,username=None,deviceId = None):
         raise UnknownDatabaseError
     if not user_query:
         raise UserNotFoundError
-    else:
-        if user_query.Password!=password:
-            raise UserPasswordError
+
     user_query.LastLoginAt = datetime.datetime.now().replace(microsecond=0)
     UUID = user_query.UUID
+    password = user_query.PasswordHash
     Session.commit()
     Session.close()
-    return UUID
+    return {'UUID' : UUID , 'password':password}
 
 #只有邮箱验证码验证过后才能用
 def get_UUID(username = None,email = None):
     UUID = None
     Session = SessionLocal()
     username_query = Session.query(UserAuth).filter(UserAuth.Username == username).first()
-    if username_query is not None:
+    if username_query:
         UUID = username_query.UUID
     email_query = Session.query(UserAuth).filter(UserAuth.Email == email).first()
-    if email_query is not None:
+    if email_query:
         UUID = email_query.UUID
     Session.close()
-    if UUID is not None:
-        return UUID
-    else:
+    if UUID is None:
         raise UserNotFoundError
+    else:
+        return UUID
 
 def get_permission_level(UUID):
     Session = SessionLocal()
@@ -262,14 +261,14 @@ def modify_user_details(UUID, data):
 def modify_user_password(UUID, password):
     Session = SessionLocal()
     query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    query.Password = password
+    query.PasswordHash = password
     Session.commit()
     Session.close()
 
 def verify_password(UUID,input_password):
     Session = SessionLocal()
     query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    result = (query.Password == input_password)
+    result = (query.PasswordHash == input_password)
     Session.commit()
     Session.close()
     if result:

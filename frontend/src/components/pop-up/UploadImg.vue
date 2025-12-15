@@ -89,9 +89,9 @@
 
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
-import { useStores } from "../../pinia/Stores";
 import "vue-cropper/dist/index.css";
 import { VueCropper } from "vue-cropper";
+import { checkImg } from "../../service/FileCheck";
 
 const props = defineProps<{
 	isFixed: boolean;
@@ -102,7 +102,6 @@ const emits = defineEmits<{
 	(e: "accept", img: Blob): void;
 	(e: "close"): void;
 }>();
-const { MBox } = useStores();
 const clickSelectSector = ref(false);
 const imgIsValid = ref(false);
 const cropper = ref();
@@ -135,22 +134,12 @@ const onFileChange = (e: Event) => {
 	const target = e.target as HTMLInputElement;
 	const f = target.files?.[0];
 	if (!f) return;
-
-	const allowedTypes = ["image/png", "image/jpeg"];
-	if (!allowedTypes.includes(f.type)) {
-		MBox.useMsgBox("Error", "图片格式错误", "只能上传.png和.jpg格式的图片");
+	if (!checkImg(f)) {
 		cropperOption.img = "";
 		return;
 	}
 	const url = URL.createObjectURL(f);
-
 	cropperOption.img = url;
-	const sizeInBytes = f.size;
-	if (sizeInBytes > 1024 * 1024 * 10) {
-		MBox.useMsgBox("Error", "图片大小超过限制", "只能上传10MB以内大小的图片");
-		cropperOption.img = "";
-		return;
-	}
 	imgIsValid.value = true;
 };
 const clickedStyle = computed(() => {

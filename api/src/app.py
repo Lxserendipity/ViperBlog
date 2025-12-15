@@ -15,18 +15,12 @@ def create_app():
     register_blueprint(app)
     register_middleware(app)
 
-    for rule in app.url_map.iter_rules():
-        print(rule)
+    # for rule in app.url_map.iter_rules():
+    #     print(rule)
     return app
 
 
 if __name__ == '__main__':
     app = create_app()
-    # context = ('cert.pem', 'key.pem')
-    print(UPLOAD_FOLDER)
-    # 自动创建目录
-    # UPLOAD_FOLDER.mkdir(parents=True, exist_ok=True)
-
-    # 设置到 Flask 配置
     app.config["UPLOAD_FOLDER"] = str(UPLOAD_FOLDER)
     app.run(debug = True)

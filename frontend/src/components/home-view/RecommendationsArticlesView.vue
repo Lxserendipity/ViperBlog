@@ -101,7 +101,11 @@
 			</div>
 			<div
 				class="fixed bottom-40 left-20 z-5 text-5xl text-red-900 transition-all duration-500"
-				:class="AppFlow.scrollTop >= 400 && activeIndex == -1 ? 'opacity-100' : 'opacity-0'"
+				:class="
+					AppFlow.scrollTop >= 450 && AppFlow.scrollTop <= 600 && activeIndex == -1
+						? 'opacity-100'
+						: 'opacity-0'
+				"
 			>
 				继续下拉获取更多内容
 			</div>

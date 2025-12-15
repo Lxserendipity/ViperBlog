@@ -98,6 +98,7 @@ import { ref } from "vue";
 import { validateInput } from "../../service/UserAuthorization";
 import { modifyPassword } from "../../api/User.ts";
 import { useStores } from "../../pinia/Stores.ts";
+import { sha256Hex } from "../../service/HashEncode.ts";
 const { GUInfo, MBox, AppFlow } = useStores();
 
 const userInfo = ref({
@@ -109,11 +110,10 @@ const userInfo = ref({
 async function userInfoCheck() {
 	const checkInfo = validateInput(userInfo.value);
 	if (!checkInfo) {
-		await modifyPassword({ password: userInfo.value.password })
+		await modifyPassword({ password: await sha256Hex(userInfo.value.password) })
 			.then(() => {
-				MBox.useMsgBox("Accept", "修改成功", "请重新登录");
-				GUInfo.Logout();
 				AppFlow.toPage("Login");
+				MBox.useMsgBox("Accept", "修改成功", "请重新登录");
 			})
 			.catch((error) => {
 				if (error.response.data.code == 100105) {

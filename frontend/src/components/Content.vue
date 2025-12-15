@@ -21,9 +21,8 @@
 
 <script setup lang="ts">
 import { ref, watch } from "vue";
-import { RouterView, useRoute } from "vue-router";
+import { RouterView } from "vue-router";
 import { useStores } from "../pinia/Stores";
-const route = useRoute();
 const scrollElement = ref<HTMLElement | null>();
 const { AppFlow } = useStores();
 function updateScroll() {
