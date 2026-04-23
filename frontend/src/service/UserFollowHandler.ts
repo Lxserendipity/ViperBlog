@@ -32,9 +32,6 @@ export async function get_follow(targetUsername: string) {
 			if (error.response.data.code == 100106) {
 				MBox.useMsgBox("Error", "用户不存在", "请联系管理员100106");
 			}
-			if (error.response.data.code == 100104 || error.response.data.code == 100105) {
-				MBox.useMsgBox("Error", "用户登录态失效", "请重新登陆");
-			}
 		});
 	const data: DataFormat = {
 		followersList: followersList,
@@ -76,15 +73,19 @@ export async function isFollowingUser(targetUsername:string){
 	}
 	catch (error:any){
 		console.log(error)
-		const code = error?.response?.data?.code;
-		if (code === 100106) {
-			MBox.useMsgBox("Error", "用户不存在", "请联系管理员100106");
-		} else if (code === 500103) {
-			MBox.useMsgBox("Error", "数据库未知错误", "联系管理员500103");
-		} else if (code === 100104) {
-			MBox.useMsgBox("Error", "操作无效", "您还未登录");
-		} else {
-			MBox.useMsgBox("Error", "未知错误", "请联系管理员");
+		if(error.response){
+			const code = error?.response?.data?.code;
+			if (code == 100106) {
+				MBox.useMsgBox("Error", "用户不存在", "请联系管理员100106");
+			} else if (code == 500103) {
+				MBox.useMsgBox("Error", "数据库未知错误", "联系管理员500103");
+			} else if (code == 100104) {
+				MBox.useMsgBox("Error", "操作无效", "您还未登录");
+			} else {
+					console.log("code", code);				
+					MBox.useMsgBox("Error", "未知错误", "请联系管理员isFollowingUSer");
+
+			}
 		}
 		return false
 	}

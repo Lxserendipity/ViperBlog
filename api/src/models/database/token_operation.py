@@ -15,14 +15,14 @@ pool = PooledDB (
     port = 3306,
     user = "root",
     password = "15935724685",
-    database = "Blog",
+    database = "forum",
     ping = 1,
     charset = 'utf8mb4',
     creator=pymysql
 )
 
 
-engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/Blog')
+engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/forum')
 SessionLocal = sessionmaker(bind=engine)
 
 

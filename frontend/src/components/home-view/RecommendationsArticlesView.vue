@@ -1,7 +1,7 @@
 <template>
 	<div class="h-full w-full">
 		<div
-			class="grid h-[670px] w-full grid-cols-1 grid-rows-[220px_450px] items-center overflow-y-visible bg-gray-900 text-white"
+			class="grid h-[670px] w-400 grid-cols-1 grid-rows-[220px_450px] items-center overflow-y-visible bg-gray-900 text-white"
 		>
 			<div
 				class="grid h-full w-full items-end justify-start px-65 pt-10 pb-5 text-[65px] leading-none font-semibold"
@@ -24,7 +24,7 @@
 					<div
 						class="flex translate-x-1/2 justify-start transition-transform duration-1000 ease-in-out"
 						:style="{
-							transform: `translateX(${-350 - currentIndex * (slideWidth + gap)}px)`,
+							transform: `translateX(${-540 - currentIndex * (slideWidth + gap)}px)`,
 						}"
 					>
 						<!-- 每个卡片 -->
@@ -131,7 +131,7 @@
 				</div>
 				<div
 					:class="[
-						'grid h-full w-full grid-cols-3 gap-5 p-30 px-65 pt-0 transition-all duration-500',
+						'grid h-full w-400 grid-cols-3 gap-5 p-30 px-65 pt-0 transition-all duration-500',
 						moreArticleVisible
 							? 'translate-y-0 opacity-100'
 							: 'translate-y-50 opacity-0',

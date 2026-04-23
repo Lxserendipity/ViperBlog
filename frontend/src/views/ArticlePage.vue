@@ -2,25 +2,25 @@
 	<div class="h-full w-full text-white">
 		<!-- 上框架 -->
 		<div class="h-auto w-full bg-gray-900 px-65 pt-30">
-			<div class="flex">
+			<div class="grid grid-row-1 grid-cols-[auto_auto] w-full">
 				<!-- tool -->
 				<div
-					class="grid w-34 cursor-pointer place-items-center overflow-hidden rounded-lg border border-gray-500 px-3 transition-all"
+					class="grid w-34 cursor-pointer place-items-center overflow-hidden rounded-lg border border-gray-500 px-4 transition-all"
 					@click="router.back()"
 				>
 					<div
-						class="group grid h-9 w-100 grid-cols-[17px_70px_45px] place-items-center gap-2"
+						class="group grid h-9  grid-cols-[15px_80px_15px] place-items-center gap-5"
 					>
 						<span
-							class="h-7 text-xl transition-all duration-400 group-hover:-translate-x-10"
+							class="w-full h-7 text-xl transition-all duration-400 group-hover:-translate-x-10"
 						>
 							<
 						</span>
-						<span class="transition-all duration-800 group-hover:-translate-x-5">
+						<span class="w-20 transition-all duration-800 group-hover:-translate-x-7">
 							返回上页
 						</span>
 						<span
-							class="h-7 text-xl text-[#FCA311] transition-all duration-1000 group-hover:-translate-x-10"
+							class="h-7 text-xl text-[#FCA311] transition-all duration-1000 group-hover:-translate-x-11"
 						>
 							<
 						</span>
@@ -31,7 +31,7 @@
 						articleData.authorInfo.authorUsername == GUInfo.username ||
 						GUInfo.permissionLevel >= 50
 					"
-					class="inline-flex h-9 w-full items-center justify-end px-3"
+					class="inline-flex h-9 items-center justify-end "
 				>
 					<button
 						@click.stop="
@@ -304,9 +304,14 @@ async function getArticleData(ID: string) {
 	try {
 		const response = await getArticleDetails(ID);
 		articleData.value = response.data.data;
-		isFollowingAuthor.value = await isFollowingUser(
-			articleData.value.authorInfo.authorUsername
-		);
+		if(GUInfo.isLogin){
+			isFollowingAuthor.value = await isFollowingUser(
+				articleData.value.authorInfo.authorUsername
+			);
+		}
+		else{
+			isFollowingAuthor.value = false;
+		}
 		content.value = await fetch(`${resourcesURL}${articleData.value.articleInfo.URL}`).then(
 			(res) => res.text()
 		);

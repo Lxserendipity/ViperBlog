@@ -15,7 +15,7 @@ pool = PooledDB (
     port = 3306,
     user = "root",
     password = "15935724685",
-    database = "Blog",
+    database = "forum",
     ping = 1,
     charset = 'utf8mb4',
     creator=pymysql
@@ -80,7 +80,7 @@ class UserFollow(Base):
     follower = relationship("UserAuth", foreign_keys= FromUUID, back_populates="following")#查询我关注谁的了 关注列表 我关注了谁
     followed = relationship("UserAuth", foreign_keys= ToUUID, back_populates="followers")#查询去关注我的了 粉丝列表 被谁关注了
 
-engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/Blog')
+engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/forum')
 SessionLocal = sessionmaker(bind=engine)
 
 

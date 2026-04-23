@@ -28,7 +28,7 @@ http.interceptors.response.use(
 			const code = error.response.data.code;
 
 			if (code == 100104) {
-				MBox.useMsgBox("Error", "用户登录态失效", "请重新登录");
+				MBox.useMsgBox("Error", "用户登录态失效", "请重新登录100104");
 				const router = useRouter();
 				router.replace("/Home");
 			}
@@ -48,7 +48,7 @@ http.interceptors.response.use(
 				MBox.useMsgBox("Error", "权限不足", "请确保你有足够的权限进行此操作");
 			}
 			if (code == 100105) {
-				MBox.useMsgBox("Error", "用户登录态失效", "请重新登录");
+				MBox.useMsgBox("Error", "用户登录态失效", "请重新登录100105");
 				router.replace("/Home");
 				return;
 			}
