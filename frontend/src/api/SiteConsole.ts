@@ -19,6 +19,7 @@ export interface ConsoleSettings extends SiteAppearance {
 const endpoint = "/api/admin/console";
 export const saveConsoleRole = (username: string, permissionLevel: number) =>
 	http.patch(`${endpoint}/users/${encodeURIComponent(username)}/role`, { permissionLevel });
+export const deleteConsoleUser = (username: string) => http.delete(`${endpoint}/users/${encodeURIComponent(username)}`);
 type SettingsResponse = { data: { data: ConsoleSettings } };
 
 async function readSettings(request: Promise<SettingsResponse>) {

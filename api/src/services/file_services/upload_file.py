@@ -86,17 +86,16 @@ def upload_file():
                 return response(100104, 401, "User is not logged in")
             # Serialize replacements for this resource across workers and retain its canonical directory name.
             if resource == "article":
-                owner = session.query(Article.AuthorUUID).filter_by(ArticleId=int(object_id)).with_for_update().scalar()
-                if owner is None:
+                article = session.get(Article, int(object_id), with_for_update=True)
+                if article is None:
                     return response(200100, 404, "Article not found")
+                owner = article.AuthorUUID
             else:
                 target = session.query(UserAuth).filter_by(Username=object_id).with_for_update().first()
                 if target is None:
                     return response(100106, 404, "User not found")
                 owner, object_id = target.UUID, target.Username
-            target = session.get(UserAuth, owner, with_for_update=True)
-            if target is None:
-                return response(100106, 404, "User not found")
+            target = session.get(UserAuth, owner, with_for_update=True) if owner else None
             require_owner_or_admin(session, requester, target)
             if object_id.casefold() == "default":
                 return response(400101, 403, "System resources are read-only")

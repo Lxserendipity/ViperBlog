@@ -15,6 +15,7 @@ from models.database.base import SessionLocal
 from models.database.site import SiteSettings
 from models.database.user_operation import ADMIN_PERMISSION_LEVEL, SUPER_ADMIN_PERMISSION_LEVEL, UserAuth
 from services.admin_services import site_settings as settings_service
+from services.user_services.account_removal import remove_account
 from utils.response import response
 from .admin import admin_bp, requires_super_admin
 
@@ -185,3 +186,9 @@ def test_smtp():
     except (OSError, ValueError):
         return response(600103, 502, 'SMTP test delivery failed')
     return response(400203, 200, 'Success', data)
+
+
+@admin_bp.delete('/console/users/<string:username>')
+@requires_super_admin
+def delete_console_user(username):
+    return remove_account(g.admin_uuid, username=username)

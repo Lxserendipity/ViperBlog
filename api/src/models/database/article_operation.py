@@ -22,7 +22,7 @@ class Article(Base):
 
     ArticleId = Column(Integer, primary_key=True, autoincrement=True)  # 主键，自增
     Title = Column(String(30), nullable=False)                         # 标题
-    AuthorUUID = Column(String(255), ForeignKey("user_auth.UUID"), nullable=False)  # 作者UUID
+    AuthorUUID = Column(String(255), ForeignKey("user_auth.UUID"))  # 注销后保留文章，解除署名
     PublishedDateTime = Column(DateTime, nullable=False, server_default=func.now())               # 发布时间
     Category = Column(String(255), default="未分类", server_default="未分类")                   # 分类
     IsAnnouncement = Column(Boolean, nullable=False, server_default="0")
@@ -70,7 +70,7 @@ def get_article_feed(feed, page, limit, user_uuid=None, query=''):
         articles = session.query(
             Article, UserAuth.Username, UserAuth.Nickname, UserProfile.AvatarLink,
             UserProfile.Title, UserProfile.TitleType,
-        ).join(Article.author).outerjoin(UserProfile, UserProfile.UUID == Article.AuthorUUID)
+        ).outerjoin(Article.author).outerjoin(UserProfile, UserProfile.UUID == Article.AuthorUUID)
         date = Article.PublishedDateTime
         if feed in ('recommendations', 'followings') and user_uuid:
             followed = session.query(UserFollow).filter(
@@ -99,8 +99,8 @@ def get_article_feed(feed, page, limit, user_uuid=None, query=''):
             {
                 **_serialize_article(article),
                 'publishedAt': article.PublishedDateTime.isoformat(),
-                'authorUsername': username,
-                'authorNickname': nickname or username,
+                'authorUsername': username or '',
+                'authorNickname': nickname or username or '已注销用户',
                 'authorAvatarLink': avatar,
                 'authorTitle': title,
                 'authorTitleType': title_type or 'normal',
@@ -152,14 +152,16 @@ def get_the_article_details(article_id, requester_uuid=None):
         article_query = Session.query(Article).filter(Article.ArticleId == article_id).first()
         if article_query is None:
             raise ArticleNotFoundError
-        is_following = bool(requester_uuid) and Session.get(UserFollow, (requester_uuid, article_query.AuthorUUID)) is not None
+        author = article_query.author
+        profile = author.profile if author else None
+        is_following = bool(requester_uuid and author) and Session.get(UserFollow, (requester_uuid, article_query.AuthorUUID)) is not None
         requester = Session.get(UserAuth, requester_uuid) if requester_uuid else None
         data = {
             'authorInfo': {
-                **title_info(article_query.author.profile),
-                'authorNickname': article_query.author.Nickname,
-                'authorUsername': article_query.author.Username,
-                'authorAvatarLink': article_query.author.profile.AvatarLink,
+                **title_info(profile),
+                'authorNickname': (author.Nickname or author.Username) if author else '已注销用户',
+                'authorUsername': author.Username if author else '',
+                'authorAvatarLink': profile.AvatarLink if profile else None,
                 'is_following': is_following
             },
             'articleInfo': {
@@ -268,9 +270,7 @@ def update_article(article_info, article_id, *, actor_uuid):
         Session.close()
 
 def _check_article_writer(session, actor_uuid, article):
-    owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True)
-    if owner is None:
-        raise UserNotFoundError
+    owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True) if article.AuthorUUID else None
     require_owner_or_admin(session, actor_uuid, owner)
 
 

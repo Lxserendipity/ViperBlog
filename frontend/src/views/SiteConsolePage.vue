@@ -4,6 +4,8 @@
 			<h1 class="text-3xl font-semibold">站点控制台</h1>
 			<RouterLink to="/admin" class="action">返回管理员面板</RouterLink>
 		</header>
+		<div class="console-layout">
+		<AdminNav />
 		<div v-if="!settings" class="rounded-2xl bg-white p-5 shadow-sm">
 			<p v-if="busy" role="status">正在读取站点设置…</p>
 			<button v-else class="action" type="button" @click="load">重新读取</button>
@@ -30,6 +32,7 @@
 							<option :value="1">普通用户</option><option :value="50">管理员</option><option :value="100">超级管理员</option>
 						</select>
 						<button type="button" class="action" :disabled="busy || user.draft === user.level" @click="changeRole(user)">保存</button>
+						<button type="button" class="action text-red-700" :disabled="busy" @click="removeUser(user)">删除用户</button>
 					</template>
 				</div>
 				<div v-if="rolePage > 1 || moreUsers" class="flex items-center gap-2 text-sm">
@@ -109,6 +112,7 @@
 				</form>
 			</section>
 		</div>
+		</div>
 	</main>
 </template>
 
@@ -116,11 +120,12 @@
 import { computed, onBeforeUnmount, onMounted, ref } from "vue";
 import { isAxiosError } from "axios";
 import { useStores } from "../pinia/Stores";
+import AdminNav from "../components/layouts/AdminNav.vue";
 import { defaultFavicon } from "../api/Site";
 import { getManagedUsers } from "../api/Admin";
 import {
 	getConsoleSettings, removeConsoleFavicon, saveConsoleFavicon, saveConsoleFiling,
-	saveConsoleRole, saveConsoleSmtp, saveConsoleTitles, sendSmtpTest, type ConsoleSettings,
+	deleteConsoleUser, saveConsoleRole, saveConsoleSmtp, saveConsoleTitles, sendSmtpTest, type ConsoleSettings,
 } from "../api/SiteConsole";
 
 const { MBox, GUInfo } = useStores();
@@ -145,6 +150,18 @@ function searchUsers(page: number, query: string) {
 		moreUsers.value = data.data.hasMore;
 		roleSearched.value = true;
 	}, "查找账号失败", "请稍后再试。");
+}
+
+async function removeUser(user: RoleRow) {
+	if (!window.confirm(`永久删除 @${user.username}？账号、资料和关注关系将被移除，已发布文章保留并显示为「已注销用户」。图床图片按原有效期保留。此操作无法撤销。`)) return;
+	let removed = false;
+	await run(async () => {
+		await deleteConsoleUser(user.username);
+		roleUsers.value = roleUsers.value.filter(row => row.username !== user.username);
+		removed = true;
+		MBox.useMsgBox("Accept", "账号已删除", `@${user.username} 已退出登录。`);
+	}, "删除用户失败", "请刷新账号列表后重试。");
+	if (removed) await searchUsers(roleUsers.value.length ? rolePage.value : Math.max(1, rolePage.value - 1), lastQuery.value);
 }
 
 function changeRole(user: RoleRow) {
@@ -278,6 +295,7 @@ onBeforeUnmount(() => roleAbort.abort());
 </script>
 
 <style scoped>
+@media (min-width: 850px) { .console-layout { display: grid; grid-template-columns: 10rem minmax(0, 1fr); align-items: start; gap: 2rem; } }
 .field { width: 100%; min-width: 0; border: 2px solid #dce1e6; border-radius: .75rem; padding: .625rem .75rem; font-size: 1rem; }
 .action { min-height: 2.5rem; border: 2px solid #dce1e6; border-radius: .75rem; padding: .5rem .875rem; background: white; cursor: pointer; }
 .action.primary { border-color: #111827; background: #111827; color: white; }

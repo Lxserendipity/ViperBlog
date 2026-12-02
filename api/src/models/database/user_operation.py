@@ -247,6 +247,8 @@ def modify_user_details(UUID, data, *, actor_uuid):
 
 
 def can_manage_target(actor_uuid, actor_level, target, *, admin_only=False):
+    if target is None:
+        return actor_level is not None and actor_level >= ADMIN_PERMISSION_LEVEL
     if not admin_only and actor_uuid == target.UUID:
         return True
     minimum = SUPER_ADMIN_PERMISSION_LEVEL if target.PermissionLevel >= SUPER_ADMIN_PERMISSION_LEVEL else ADMIN_PERMISSION_LEVEL

@@ -4,7 +4,7 @@
       v-if="UserOpBox"
       class="fixed inset-0 z-40 grid place-items-center bg-gray-900/20 backdrop-blur-sm"
     >
-      <div class="fixed inset-0 z-40" @click="exitUserOp"></div>
+      <div class="fixed inset-0 z-40" @click="!busy && exitUserOp()"></div>
       <transition name="login-menu" appear>
         <div v-if="UserOpInnerBox" class="w-max max-w-[calc(100vw-1rem)] min-w-0">
           <transition name="login-panel" mode="out-in">
@@ -12,7 +12,7 @@
               :key="AppFlow.whichUserOp"
               class="relative z-50 max-h-[calc(100dvh-1rem)] max-w-full overflow-y-auto rounded-2xl bg-white shadow-2xl"
             >
-              <component :is="whichUserOpComponent" />
+              <component :is="whichUserOpComponent" @busy="busy = $event" />
             </div>
           </transition>
         </div>
@@ -23,6 +23,7 @@
 
 <script setup lang="ts">
 import { computed, ref, watch } from "vue";
+import CloseAccount from "./CloseAccount.vue";
 import Login from "./Login.vue";
 import Register from "./Register.vue";
 import EmailAccountForm from "./EmailAccountForm.vue";
@@ -32,6 +33,7 @@ import TwoFactorAuth from "./TwoFactorAuth.vue";
 import { useStores } from "../../pinia/Stores.ts";
 
 const { AppFlow } = useStores();
+const busy = ref(false);
 const UserOpBox = ref(false);
 const UserOpInnerBox = ref(false);
 const { whichUserOp } = storeToRefs(AppFlow);
@@ -42,6 +44,7 @@ const PageList = [
   "Login",
   "EmailLogin",
   "Register",
+  "CloseAccount",
   "Retrieve",
   "ResetPassword",
   "TwoFactorAuth",
@@ -67,6 +70,8 @@ const whichUserOpComponent = computed(() => {
   switch (AppFlow.whichUserOp) {
     case "Login":
       return Login;
+    case "CloseAccount":
+      return CloseAccount;
     case "Register":
       return Register;
     case "EmailLogin":

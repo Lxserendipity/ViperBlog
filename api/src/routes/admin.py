@@ -145,9 +145,7 @@ def update_category(article_id):
         article = session.get(Article, article_id, with_for_update=True)
         if article is None:
             return res(100106, 404, 'Article not found')
-        owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True)
-        if owner is None:
-            return res(100106, 404, 'User not found')
+        owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True) if article.AuthorUUID else None
         require_owner_or_admin(session, g.admin_uuid, owner, admin_only=True)
         article.Category = category
         bump_feed_revision(session)

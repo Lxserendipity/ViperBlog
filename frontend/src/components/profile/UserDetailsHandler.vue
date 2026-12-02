@@ -4,13 +4,13 @@
 		class="h-full"
 		@click="clickPosition = null"
 	>
-		<div class="mx-10 my-5 grid gap-10">
+		<div class="mx-3 my-5 grid min-w-0 gap-5 sm:mx-10 sm:gap-10">
 			<div
-				class="grid grid-cols-[80px_2px_1fr] gap-10 rounded-2xl border-2 border-gray-200/30 bg-white p-8 shadow-lg"
+				class="grid min-w-0 gap-4 rounded-2xl border-2 border-gray-200/30 bg-white p-4 shadow-lg sm:grid-cols-[80px_2px_minmax(0,1fr)] sm:gap-10 sm:p-8"
 			>
 				<div class="flex place-items-center text-xl">账户信息</div>
-				<div class="border-l border-gray-300"></div>
-				<div class="grid gap-3 text-[17px] font-medium">
+				<div class="hidden border-l border-gray-300 sm:block"></div>
+				<div class="account-fields grid min-w-0 gap-3 text-[17px] font-medium">
 					<div class="grid grid-cols-[130px_auto_1fr] items-center">
 						昵称：
 						<div @click.stop @click="clickPosition = 'nickname'" class="font-normal">
@@ -78,6 +78,13 @@
 							>
 								修改密码
 							</span>
+							<button
+								v-if="GUInfo.isLogin && GUInfo.username === userInfo.value.username"
+								type="button"
+								aria-haspopup="dialog"
+								class="mt-2 block cursor-pointer font-normal text-red-700 underline underline-offset-4 hover:text-red-800"
+								@click="AppFlow.toPage('CloseAccount')"
+							>注销账号</button>
 						</div>
 					</div>
 				</div>
@@ -335,4 +342,11 @@ onUnmounted(() => {
 });
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped lang="scss">
+@media (width < 640px) {
+	.account-fields > div {
+		grid-template-columns: 6rem minmax(0, 1fr);
+		overflow-wrap: anywhere;
+	}
+}
+</style>

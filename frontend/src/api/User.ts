@@ -11,6 +11,8 @@ export const modifyPassword = (data: any) => http.patch(`/api/security/password/
 //POST 登出
 export const logoutUser = () => http.post(`/api/user/logout/self`);
 
+export const closeOwnAccount = (password: string) => http.delete("/api/user/self/account", { data: { password } });
+
 //GET　获取用户状态
 export const getLoginStatus = () => http.get(`/api/verification/login-status/self`);
 

@@ -100,7 +100,7 @@ def _list_articles(column_id, members_only, admin=False):
     with SessionLocal() as session:
         if column_id is not None and session.get(ArticleColumn, column_id) is None:
             return res(100106, 404, '专栏不存在')
-        rows = session.query(Article, UserAuth, UserProfile.TitleType).join(Article.author).outerjoin(
+        rows = session.query(Article, UserAuth, UserProfile.TitleType).outerjoin(Article.author).outerjoin(
             UserProfile, UserProfile.UUID == Article.AuthorUUID,
         )
         if column_id is not None:
@@ -127,7 +127,7 @@ def _list_articles(column_id, members_only, admin=False):
         for article, owner, title_type, linked in rows:
             item = {
                 **_serialize_article(article), 'publishedAt': article.PublishedDateTime.isoformat(),
-                'username': owner.Username, 'nickname': owner.Nickname or owner.Username,
+                'username': owner.Username if owner else '', 'nickname': (owner.Nickname or owner.Username) if owner else '已注销用户',
                 'titleType': title_type or 'normal', 'isAnnouncement': article.IsAnnouncement,
             }
             if admin:
@@ -140,7 +140,7 @@ def _list_articles(column_id, members_only, admin=False):
 def _managed_article(session, article_id):
     article = session.get(Article, article_id, with_for_update=True)
     if article:
-        owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True)
+        owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True) if article.AuthorUUID else None
         require_owner_or_admin(session, g.admin_uuid, owner, admin_only=True)
     return article
 
@@ -172,8 +172,8 @@ def set_announcement(article_id):
         article = _managed_article(session, article_id)
         if article is None:
             return res(100106, 404, '文章不存在')
-        profile = session.get(UserProfile, article.AuthorUUID, with_for_update=True)
-        admin_author = session.get(UserAuth, article.AuthorUUID).PermissionLevel >= ADMIN_PERMISSION_LEVEL
+        profile = session.get(UserProfile, article.AuthorUUID, with_for_update=True) if article.AuthorUUID else None
+        admin_author = bool(article.AuthorUUID) and session.get(UserAuth, article.AuthorUUID).PermissionLevel >= ADMIN_PERMISSION_LEVEL
         if enabled and not (article.CreatedAsAnnouncement and admin_author) and (profile is None or profile.TitleType != TITLE_OFFICIAL):
             return res(100102, 400, '请从官方作者的文章中选择，或直接新建公告')
         if article.IsAnnouncement != enabled:
