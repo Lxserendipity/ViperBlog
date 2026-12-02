@@ -1,20 +1,12 @@
-import requests
-from flask import request
+from sqlalchemy.exc import SQLAlchemyError
 
-from models.database.token_operation import delete_refresh_token
-from utils.response import response as res, response_delete_token as res_del_cookie
+from authorization_server.token import clear_session_cookies, revoke_request_session
+from utils.response import response
+
 
 def logout_handler():
-    print("logout_handler")
-    Res = res(100202,200,'User already logout')
-    Token = request.cookies.get('Token')
-    TempToken = request.cookies.get('TempToken')
-    RefreshToken = request.cookies.get('RefreshToken')
-    if Token:
-        Res = res_del_cookie(Res,'Token')
-    if TempToken:
-        Res = res_del_cookie(Res,'TempToken')
-    if RefreshToken:
-        Res = res_del_cookie(Res,'RefreshToken')
-    delete_refresh_token(RefreshToken)
-    return Res
+    try:
+        revoke_request_session()
+    except SQLAlchemyError:
+        return response(500102, 500, 'Failed to revoke session')
+    return clear_session_cookies(response(100202, 200, 'User already logout'))

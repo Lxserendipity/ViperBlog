@@ -49,3 +49,29 @@ __pycache__/
 .venv/
 node_modules
 .VSCodeCounter
+
+# 环境变量：含数据库密码与 JWT 密钥，绝对不能进版本库
+.env
+.env.local
+.env.*.local
+api/.env
+
+# 用户上传的资源目录（应通过数据卷持久化，而不是提交进仓库）
+# 但 default/ 下的默认头像、默认封面是注册新用户时要用到的，必须保留
+Resources/article/*
+Resources/user/*
+!Resources/article/default/
+!Resources/user/default/
+
+/release/
+/api/Include/
+/api/Lib/
+/api/Scripts/
+/api/share/
+/api/pyvenv.cfg
+/api/.venv-*/
+/Resources/article_preview_covers/
+/independent-desktop.png
+*.sql
+*.sqlite
+*.sqlite3

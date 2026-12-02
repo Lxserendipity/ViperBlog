@@ -1,84 +1,59 @@
-import pymysql
-from dbutils.pooled_db import PooledDB
-import secrets
+from datetime import datetime, timezone
+from hashlib import sha256
+from hmac import compare_digest
 
-from sqlalchemy import Column, String, ForeignKey, create_engine, Integer
-from .user_operation import Base, UserAuth, UserNotFoundError
-from sqlalchemy.orm import declarative_base, sessionmaker
+from sqlalchemy import Column, ForeignKey, String
 
-pool = PooledDB (
-    blocking=True,
-    mincached = 5,
-    maxcached = 10,
-    maxconnections = 15,
-    host = "127.0.0.1",
-    port = 3306,
-    user = "root",
-    password = "15935724685",
-    database = "forum",
-    ping = 1,
-    charset = 'utf8mb4',
-    creator=pymysql
-)
+from .base import Base, SessionLocal
+from .user_operation import UserAuth, UserNotFoundError, UserPasswordError
 
-
-engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/forum')
-SessionLocal = sessionmaker(bind=engine)
-
-
-Base.metadata.create_all(engine)
 
 class Token(Base):
     __tablename__ = 'token'
     UUID = Column(String(36), ForeignKey('user_auth.UUID'), nullable=False)
-    RefreshToken = Column(String(255), nullable=False, primary_key=True)
+    RefreshToken = Column(String(512, collation='utf8mb4_bin'), nullable=False, primary_key=True)
+    SessionId = Column(String(36), unique=True)
     DeviceId = Column(String(255), nullable=False)
     IP = Column(String(255), nullable=False)
 
 
-def create_refresh_token(user_uuid, device_id, ip,refresh_token):
-    session = SessionLocal()
-    try:
+def _digest(token):
+    return sha256(token.encode()).hexdigest()
+
+
+def create_refresh_token(user_uuid, session_id, device_id, ip, token, password_hash, verified_email=None):
+    with SessionLocal.begin() as session:
+        user = session.get(UserAuth, user_uuid, with_for_update=True)
+        if user is None:
+            raise UserNotFoundError
+        if password_hash is not None and not compare_digest(user.PasswordHash, password_hash):
+            raise UserPasswordError
+        if verified_email is not None:
+            if user.Email != verified_email:
+                raise UserPasswordError
+            if user.EmailVerifiedAt is None:
+                user.EmailVerifiedAt = datetime.now(timezone.utc).replace(tzinfo=None)
         session.query(Token).filter_by(UUID=user_uuid).delete()
-        refresh_token = refresh_token
-        token = Token(UUID=user_uuid, RefreshToken=refresh_token, DeviceId=device_id, IP=ip)
-        session.add(token)
-        session.commit()
-        return True
-    except Exception as e:
-        session.rollback()
-        raise RuntimeError(f"Failed to create refresh token: {e}")
-    finally:
-        session.close()
+        session.add(Token(UUID=user_uuid, SessionId=session_id, DeviceId=device_id,
+                          IP=ip, RefreshToken=_digest(token)))
 
 
-def query_refresh_token(UUID,refresh_token, device_id, ip):
-    session = SessionLocal()
-    try:
-        token = session.query(Token).filter_by(
-            UUID = UUID, RefreshToken=refresh_token, DeviceId=device_id, IP=ip
-        ).first()
-        return token
-    except Exception as e:
-        raise RuntimeError(f"Failed to query refresh token: {e}")
-    finally:
-        session.close()
+def session_exists(user_uuid, session_id):
+    with SessionLocal() as session:
+        return session.query(Token.SessionId).filter_by(UUID=user_uuid, SessionId=session_id).first() is not None
 
 
-def delete_refresh_token(refresh_token):
-    session = SessionLocal()
-    try:
-        # 先找到这个 refresh_token 对应的用户
-        token = session.query(Token).filter_by(RefreshToken=refresh_token).first()
-        if token:
-            user_uuid = token.UUID
-            # 删除该用户所有 refresh_token
-            session.query(Token).filter_by(UUID=user_uuid).delete()
-            session.commit()
-            return True
-        return False
-    except Exception as e:
-        session.rollback()
-        raise RuntimeError(f"Failed to delete refresh token(s): {e}")
-    finally:
-        session.close()
+def rotate_refresh_token(user_uuid, session_id, device_id, old_token, new_token):
+    with SessionLocal.begin() as session:
+        entry = session.query(Token).filter_by(UUID=user_uuid, SessionId=session_id).with_for_update().first()
+        if entry is None or entry.DeviceId != device_id:
+            return 'invalid'
+        if not compare_digest(entry.RefreshToken, _digest(old_token)):
+            return 'rotated'
+        entry.RefreshToken = _digest(new_token)
+        return 'success'
+
+
+def revoke_session(user_uuid, session_id):
+    with SessionLocal.begin() as session:
+        session.query(Token).filter_by(UUID=user_uuid, SessionId=session_id).delete()

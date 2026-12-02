@@ -3,15 +3,15 @@
 		<!-- 标题 -->
 		<div class="grid h-full w-full grid-cols-1 rounded-xl bg-[#F4F3EE] shadow-xl">
 			<!-- Banner -->
-			<div class="h-[400px] w-full overflow-hidden">
+			<div class="profile-banner h-[400px] w-full overflow-hidden">
 				<img
 					:src="`${resourcesURL}${userInfo.bannerLink}`"
 					class="h-full w-full object-cover"
 				/>
 			</div>
 			<!-- 个人信息 -->
-			<div class="grid h-45 grid-cols-[25vw_1fr_20vw] gap-5">
-				<div class="relative mb-10 grid h-33 w-full place-items-end overflow-visible">
+			<div class="profile-intro grid h-45 grid-cols-[25vw_1fr_20vw] gap-5">
+				<div class="profile-avatar relative mb-10 grid h-33 w-full place-items-end overflow-visible">
 					<img
 						:src="`${resourcesURL}${userInfo.avatarLink}`"
 						class="cs-title__img border-radius absolute bottom-0 m-5 h-50 w-50 rounded-full border-6 border-[#F4F3EE] bg-white object-cover shadow-lg"
@@ -19,9 +19,11 @@
 				</div>
 				<div class="grid grid-rows-[60px_23px_auto_1fr] items-center gap-3">
 					<div
-						class="grid h-full items-end truncate overflow-hidden text-[29px] text-gray-900"
+						class="flex min-w-0 flex-wrap items-center gap-x-2 gap-y-1 self-end text-gray-900"
 					>
-						{{ userInfo?.nickname }}
+						<span class="max-w-full truncate text-[29px] leading-tight">{{ userInfo?.nickname }}</span>
+						<a v-if="userInfo.homepage" :href="userInfo.homepage" target="_blank" rel="noopener noreferrer" class="text-sm underline">个人网站</a>
+						<UserTitle :title="userInfo.title" :title-type="userInfo.titleType" />
 					</div>
 					<div class="grid h-full items-start truncate overflow-hidden text-gray-600">
 						@{{ userInfo?.username }}
@@ -59,9 +61,9 @@
 		</div>
 
 		<!-- 详细内容面板 -->
-		<div class="grid h-screen w-full snap-start grid-cols-[20vw_1fr] gap-5 pt-5">
+		<div class="profile-content grid h-screen w-full snap-start grid-cols-[20vw_1fr] gap-5 pt-5">
 			<!-- 左手部分 -->
-			<div class="mt-10 ml-15 grid grid-cols-1 grid-rows-[auto_auto_1fr] gap-10">
+			<div class="profile-sidebar mt-10 ml-15 grid grid-cols-1 grid-rows-[auto_auto_1fr] gap-10">
 				<div
 					class="grid h-full w-full grid-cols-1 rounded-xl bg-gray-50 p-[13px] text-lg shadow-xl"
 				>
@@ -136,7 +138,7 @@
 			</div>
 
 			<!-- 显示内容 -->
-			<div class="m-10 overflow-hidden rounded-3xl bg-gray-50 px-3 py-10 shadow-xl">
+			<div class="profile-list m-10 overflow-hidden rounded-3xl bg-gray-50 px-3 py-10 shadow-xl">
 				<component
 					:is="selectedOption"
 					v-bind="{ ...componentProps, ...(componentRequired as any) }"
@@ -152,6 +154,8 @@ import { computed, onMounted, onUnmounted, ref, watch } from "vue";
 import { getUserDetails } from "../api/User";
 import { useStores } from "../pinia/Stores";
 import ArticleList from "../components/profile/ArticleList.vue";
+import UserTitle from "../components/profile/UserTitle.vue";
+import type { UserTitle as TitleData } from "../api/Admin";
 import FollowList from "../components/profile/FollowList.vue";
 import type { Follow, DataFormat } from "../service/UserFollowHandler";
 import UserDetailsHandler from "../components/profile/UserDetailsHandler.vue";
@@ -170,6 +174,9 @@ const userInfo = ref({
 	nickname: "......",
 	username: "......",
 	bio: "",
+	homepage: null as string | null,
+	title: null as TitleData["title"],
+	titleType: "normal" as TitleData["titleType"],
 });
 
 const targetUserFollowInfo = ref<DataFormat>();
@@ -257,12 +264,10 @@ async function getDetails() {
 	if (targetUsername.value == GUInfo.username) {
 		isMyProfile.value = true;
 	}
-	if (GUInfo.permissionLevel >= 50) {
-		isAdmin.value = true;
-	}
 	await getUserDetails(targetUsername.value)
 		.then((response) => {
 			userInfo.value = response.data.data;
+			isAdmin.value = GUInfo.permissionLevel >= 50 && response.data.data.canManage;
 		})
 		.catch((error) => {
 			console.log(error);
@@ -336,6 +341,17 @@ function updateFollowHandler(user: Follow) {
 </script>
 
 <style scoped lang="scss">
+@media (max-width: 900px), (pointer: coarse) {
+	.profile-banner { height: clamp(9rem, 31vw, 16rem); }
+	.profile-intro { height: auto; padding: 0.75rem; grid-template-columns: 4rem minmax(0, 1fr); gap: 0.75rem; }
+	.profile-intro > :last-child { grid-column: 1 / -1; margin: 0; height: auto; grid-template-rows: auto; grid-template-columns: repeat(3, minmax(0, max-content)); }
+	.profile-avatar { height: 5rem; margin: 0; }
+	.profile-avatar img { position: static; margin: 0; width: 4rem; height: 4rem; border-width: 3px; }
+	.profile-content { height: auto; grid-template-columns: minmax(0, 1fr); gap: 0.75rem; }
+	.profile-sidebar { margin: 0 0.75rem; gap: 0.75rem; }
+	.profile-list { margin: 0.75rem; padding-block: 1rem; }
+}
+
 @include b(title) {
 	@include e(img) {
 		box-shadow: 0 -80px 50px 0px rgba(0, 0, 0, 0.156);

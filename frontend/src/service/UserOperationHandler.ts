@@ -5,8 +5,11 @@ import { validateInput } from "./UserAuthorization";
 export interface UserDetails {
 	nickname?: string;
 	bio?: string;
-	avatar_link?: string;
-	banner_link?: string;
+	// 与后端 DetailsInputCheck / modify_user_details 保持一致：
+	// 实际发送与读取的都是 camelCase，原来这里声明的 avatar_link /
+	// banner_link 两个键从未被真正使用
+	avatarLink?: string;
+	bannerLink?: string;
 	birthday?: string;
 	locality?: string;
 }

@@ -1,16 +1,16 @@
 <template>
 	<div class="cs-box">
-		<div class="cs-lay">
+		<div class="cs-lay" @keydown.esc="is_click = false">
 			<transition name="menu">
 				<div v-if="is_click" class="cs-lay__menu">
-					<Menu></Menu>
+					<Menu @close="is_click = false" />
 				</div>
 			</transition>
 			<transition name="overlay">
 				<div v-if="is_click" class="cs-lay__overlay" @click="click_hbg"></div>
 			</transition>
 			<transition name="header">
-				<div class="cs-lay__header" v-show="!AppFlow.switchTopBar && !AppFlow.closeTopBar">
+				<div class="cs-lay__header" :inert="is_click" v-show="!AppFlow.switchTopBar && !AppFlow.closeTopBar">
 					<Header :is_click="is_click" @click_hbg="click_hbg"></Header>
 				</div>
 			</transition>
@@ -18,18 +18,9 @@
 		<div class="cs-lay__contentbox">
 			<Content class="cs-lay__content" />
 		</div>
-		<transition name="bottomHeader">
-			<div
-				class="cs-lay__bottomHeader grid place-items-center"
-				v-show="AppFlow.switchTopBar && !AppFlow.closeTopBar"
-			>
-				<BottomHeader
-					:is_click="is_click"
-					@click_hbg="click_hbg"
-					class="w-auto"
-				></BottomHeader>
-			</div>
-		</transition>
+		<div class="cs-lay__bottomHeader" :class="{ 'desktop-bottom-hidden': !AppFlow.switchTopBar || AppFlow.closeTopBar }">
+			<BottomHeader :is_click="is_click" @click_hbg="click_hbg" />
+		</div>
 	</div>
 
 	<MsgBox />
@@ -38,6 +29,9 @@
 </template>
 
 <script setup lang="ts">
+import { onMounted } from "vue";
+import { loadSiteAppearance } from "../../api/Site";
+onMounted(() => { void loadSiteAppearance().catch(() => {}); });
 import Menu from "./Menu.vue";
 import Header from "./Header.vue";
 import { ref, watch } from "vue";
@@ -81,13 +75,15 @@ watch(
 		height: $header-height;
 		width: 100vw;
 		background-color: white;
-		box-shadow: 20px;
+		position: relative;
+		z-index: 0;
 	}
 
 	@include e(menu) {
-		position: absolute;
-		height: 100vh;
-		width: $menu-width;
+		position: fixed;
+		inset: 0 auto 0 0;
+		width: min(19rem, 86vw);
+		height: 100dvh;
 		z-index: 20;
 	}
 
@@ -116,23 +112,23 @@ watch(
 	}
 	@include e(bottomHeader) {
 		position: fixed;
-		bottom: 60px;
-		margin: auto;
+		bottom: 2rem;
+		left: 0;
+		pointer-events: none;
 		z-index: 5;
-		height: $header-height;
+		height: 3.25rem;
 		width: 100%;
 	}
 }
 
 .menu-enter-from {
 	transform: translateX(-100%);
-	opacity: 0;
 }
 
 .menu-enter-active {
 	transition:
-		transform 0.7s ease-out 0s,
-		opacity 0.7s ease-in-out 0s;
+		transform 0.24s ease-out 0s,
+		opacity 0.24s ease-in-out 0s;
 }
 
 .menu-enter-to {
@@ -147,13 +143,12 @@ watch(
 
 .menu-leave-active {
 	transition:
-		transform 0.7s ease-in,
-		opacity 0.7s ease-in-out;
+		transform 0.2s ease-in,
+		opacity 0.24s ease-in-out;
 }
 
 .menu-leave-to {
 	transform: translateX(-100%);
-	opacity: 0;
 }
 
 .overlay-enter-from,
@@ -168,7 +163,7 @@ watch(
 
 .overlay-enter-active,
 .overlay-leave-active {
-	transition: opacity 0.7s ease-in-out;
+	transition: opacity 0.24s ease-in-out;
 }
 
 .header-enter-from,
@@ -190,22 +185,26 @@ watch(
 		opacity 1s ease-in-out;
 }
 
-.bottomHeader-enter-from,
-.bottomHeader-leave-to {
-	transform: scale(0);
-	opacity: 0;
+@media (min-width: 901px) and (pointer: fine) {
+	.cs-lay__bottomHeader { transition: opacity .25s ease, transform .32s cubic-bezier(.2,.8,.2,1), visibility .25s; }
+	.desktop-bottom-hidden { opacity: 0; visibility: hidden; transform: translateY(1.25rem); }
+	.desktop-bottom-hidden > * { pointer-events: none; }
 }
+@media (max-width: 900px), (pointer: coarse) {
+	.cs-lay__bottomHeader {
+		bottom: calc(.75rem + env(safe-area-inset-bottom, 0px));
 
-.bottomHeader-enter-to,
-.bottomHeader-leave-from {
-	transform: scale(1);
-	opacity: 1;
+		left: 0;
+		z-index: 6;
+		pointer-events: none;
+	}
+	.cs-lay__bottomHeader > * { pointer-events: auto; }
+	.cs-lay__contentbox :deep(.route-scroll) { scroll-padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
+	.cs-lay__contentbox :deep(.route-scroll main:last-child) { padding-bottom: max(4.5rem, env(safe-area-inset-bottom)); }
+	.cs-lay__contentbox :deep(.feed-panel) { padding-bottom: 0; }
+	.cs-lay__contentbox :deep(footer:last-child) { padding-bottom: calc(4.5rem + env(safe-area-inset-bottom, 0px)); }
 }
-
-.bottomHeader-enter-active,
-.bottomHeader-leave-active {
-	transition:
-		transform 0.5s ease-in-out,
-		opacity 0.3s ease-in-out;
+@media (prefers-reduced-motion: reduce) {
+	.cs-lay__bottomHeader, .menu-enter-active, .menu-leave-active, .header-enter-active, .header-leave-active, .overlay-enter-active, .overlay-leave-active { transition: none; }
 }
 </style>

@@ -46,7 +46,7 @@
 						id="psw"
 						type="password"
 						required
-						class="cs-form__psw w-full rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+						class="cs-form__psw w-full rounded-xl border-2 border-gray-300 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-blue-600 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 					/>
 				</div>
 			</div>
@@ -67,6 +67,7 @@
 <script setup lang="ts">
 import { ref } from "vue";
 import { validateInput } from "../../service/UserAuthorization";
+import { sha256Hex } from "../../service/HashEncode";
 import { twoFactorAuth } from "../../api/User.ts";
 import { useStores } from "../../pinia/Stores.ts";
 
@@ -77,7 +78,7 @@ async function userInfoCheck() {
 	//验证码没写，搭了个框架
 	const checkInfo = validateInput({ password: password.value });
 	if (!checkInfo) {
-		await twoFactorAuth({ password: password.value })
+		await twoFactorAuth({ password: await sha256Hex(password.value) })
 			.then(() => {
 				MBox.useMsgBox("Accept", "验证通过", "请进行下一步操作");
 				GUInfo.isUserRecoveringPassword = true;
@@ -85,12 +86,11 @@ async function userInfoCheck() {
 				AppFlow.afterAuthPage = "";
 			})
 			.catch((error) => {
-				if (error.response.data.code == 100105) {
-					console.log(error.response);
+				if (error.response?.data?.code == 100105) {
 					MBox.useMsgBox("Error", "操作过期", "请重新验证");
 					AppFlow.toPage("");
 				}
-				if (error.response.data.code == 100107) {
+				else if (error.response?.data?.code == 100107) {
 					MBox.useMsgBox("Error", "密码错误", "请重新输入");
 				} else {
 					MBox.useMsgBox("Error", "未知错误", "查看后端");

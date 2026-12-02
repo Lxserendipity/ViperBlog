@@ -10,8 +10,8 @@ export interface UserInput {
 	nickname?: string;
 	birthday?: string;
 	locality?: string;
-	avatar_link?: string;
-	banner_link?: string;
+	avatarLink?: string;
+	bannerLink?: string;
 }
 export interface ValidationError {
 	msgType: string;
@@ -30,9 +30,18 @@ export function validateBirthday(birthday: string) {
 		return "日期不合法，请正确填写生日日期";
 	}
 }
+/**
+ * 地区校验。
+ *
+ * 地区是从 CitySelect 组件里选出来的，前端不可能选出非法值，
+ * 真正的权威校验在后端 DetailsInputCheck.validate_locality。
+ * 这里保留函数签名以便将来扩展，同时做一次基本的格式检查
+ * （原实现是空函数体，参数未被使用，在 noUnusedParameters 下直接编译报错）。
+ */
 export function validateLocality(locality: string) {
-	//但是主页面已经验证过了
-	//链接也是
+	if (!locality || locality.split(/\s+/).length !== 2) {
+		return "地区格式不合法";
+	}
 }
 export function validateBio(bio: string) {
 	if (bio.length > 100 || bio.length < 1) {
@@ -61,21 +70,22 @@ export function validateEmail(email: string) {
 	return null;
 }
 
+export const passwordHint = "密码须为 6–25 位，至少包含一个英文字母和一个数字，可使用下划线。";
+
 export function validatePassword(password: string) {
 	if (!password || password.trim() === "") {
 		return "密码不能为空";
 	}
+	if (password.length > 25) {
+		return "密码长度不能超过25位";
+	}
 	if (password.length < 6) {
 		return "密码不能少于6位";
 	}
-	if (password.length < 6) {
-		return "密码长度不能超过25位";
+	if (/[^a-zA-Z0-9_]/.test(password)) {
+		return "密码只能使用英文字母、数字和下划线。";
 	}
-	const allowedChars = /^[a-zA-Z0-9_]+$/;
-	if (!allowedChars.test(password)) {
-		return "密码只能包含大写字母（A-Z）、小写字母（a-z）、数字（0-9）和下划线（_），不能包含特殊字符（如*&^%%$#@!）";
-	}
-	const hasLetter = /^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9]).+$/.test(password);
+	const hasLetter = /[a-zA-Z]/.test(password);
 	const hasNumber = /\d/.test(password);
 	if (!hasLetter || !hasNumber) {
 		return "密码必须同时包含字母和数字";
@@ -134,7 +144,7 @@ export function validateInput(input: UserInput): ValidationError | undefined {
 		};
 	}
 
-	if (input.account) {
+	if (input.account !== undefined) {
 		const accountErrorInfo = validateAccount(input.account);
 		if (accountErrorInfo) {
 			return {
@@ -166,7 +176,9 @@ export function validateInput(input: UserInput): ValidationError | undefined {
 		}
 	}
 	if (input.password != undefined) {
-		const passwordErrorInfo = validatePassword(input.password);
+		const passwordErrorInfo = input.passwordAuth !== undefined
+			? validatePassword(input.password)
+			: (!input.password ? "请输入当前密码。" : null);
 		if (passwordErrorInfo) {
 			return {
 				msgType: "Warning",

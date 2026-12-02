@@ -92,6 +92,7 @@ export const useAppFlowStore = defineStore(Names.app_flow, {
 			backTop: false,
 			switchTopBar: false,
 			closeTopBar: false,
+			feedRevision: 0,
 		};
 	},
 	actions: {
@@ -103,6 +104,9 @@ export const useAppFlowStore = defineStore(Names.app_flow, {
 				MBox.isWarningBox = false;
 				state.afterAuthPage = nextPage;
 			});
+		},
+		invalidateFeed() {
+			this.feedRevision += 1;
 		},
 	},
 });

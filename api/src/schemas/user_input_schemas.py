@@ -1,8 +1,9 @@
 import re
 from datetime import date
-from typing import Optional, Annotated
+from typing import Optional, Annotated, Literal
 
-from pydantic import BaseModel, Field, EmailStr, field_validator, model_validator
+from hashlib import sha256
+from pydantic import AfterValidator, BaseModel, ConfigDict, Field, EmailStr, StrictBool, field_validator, model_validator
 
 province_city_data = {
     '北京市': ['北京市'],
@@ -45,7 +46,8 @@ class LoginInputCheck(BaseModel):
     password : str = Field(min_length=64,max_length=64)
     email : EmailStr|None = None
     username : str|None = Field(default=None,min_length=3,max_length=15)
-    deviceId : str = Field()
+    deviceId : str = Field(min_length=1, max_length=255)
+    rememberMe: StrictBool = False
     @model_validator(mode='after')
     def check_exist(self):
         if not self.email and not self.username:
@@ -66,25 +68,44 @@ class LoginInputCheck(BaseModel):
             raise ValueError("密码格式校验错误")
         return password
 
-class RegisterInputCheck(BaseModel):
+PASSWORD_HINT = '密码须为 6–25 位，至少包含一个英文字母和一个数字，可使用下划线。'
+
+
+def new_password_digest(value: str) -> str:
+    if (not re.fullmatch(r'[A-Za-z0-9_]{6,25}', value)
+            or not re.search(r'[A-Za-z]', value) or not re.search(r'[0-9]', value)):
+        raise ValueError(PASSWORD_HINT)
+    return sha256(value.encode('utf-8')).hexdigest()
+
+
+class NewPasswordInput(BaseModel):
+    password: Annotated[str, AfterValidator(new_password_digest)]
+
+
+class RegisterInputCheck(NewPasswordInput):
     username:str=Field(min_length=3,max_length=15)
-    email:EmailStr
-    password:str=Field(min_length=64,max_length=64)
-    deviceId : str = Field()
-    @field_validator("password")
+    email: Annotated[EmailStr, Field(max_length=50)]
+    deviceId: str = Field(min_length=1, max_length=255, pattern=r'\S')
+    code: str = Field(pattern=r'^[0-9]{6}$')
+    # 原来这个校验器错误地写成 @field_validator("password")，
+    # 等于用户名的字符集从未被校验过，可以注册出带特殊字符的用户名
+    # （而用户名会被拼进 Resources/user/<username>/ 路径）。
+    @field_validator("username")
     def validate_username(cls, username):
         pattern = r"^[a-zA-Z0-9_]+$"
         if not re.match(pattern, username):
             raise ValueError("用户名只能包含字母、数字和下划线，不能包含特殊字符或空格")
         return username
-    @field_validator("password")
-    def validate_password(cls, password):
-        if not re.fullmatch(r"[a-fA-F0-9]{64}", password):
-            raise ValueError("密码格式校验错误")
-        return password
-
 class EmailInputCheck(BaseModel):
-    email:EmailStr
+    email: Annotated[EmailStr, Field(max_length=50)]
+
+
+class EmailCodeRequest(EmailInputCheck):
+    purpose: Literal['login', 'register', 'reset']
+
+
+class EmailCodeInput(EmailInputCheck):
+    code: str = Field(pattern=r'^[0-9]{6}$')
 
 class PasswordInputCheck(BaseModel):
     password : str = Field(min_length=64,max_length=64)
@@ -93,11 +114,30 @@ class PasswordInputCheck(BaseModel):
         if not re.fullmatch(r"[a-fA-F0-9]{64}", password):
             raise ValueError("密码格式校验错误")
         return password
+
+
+class EmailLoginInput(EmailCodeInput):
+    deviceId: str = Field(min_length=1, max_length=255, pattern=r'\S')
+    rememberMe: StrictBool = False
+    password: str | None = Field(default=None, pattern=r'^[a-fA-F0-9]{64}$')
+
+
+class EmailResetInput(EmailCodeInput, NewPasswordInput):
+    pass
+
+
 class DetailsInputCheck(BaseModel):
+    # 前端实际发送的是 avatarLink / bannerLink（见 UserDetailsHandler.vue），
+    # 数据库层 modify_user_details 读取的也是这两个 camelCase 键，
+    # 但这里原本声明为 avatar_link / banner_link —— 名字对不上，
+    # 等于这两个字段从来没有被校验过（任意长度的字符串都能直接写库）。
+    # 统一成 camelCase，并保留 snake_case 作为别名以兼容旧调用方。
+    model_config = ConfigDict(populate_by_name=True)
+
     nickname: Annotated[str | None, Field(min_length=3, max_length=15)] = None
     bio: Annotated[str | None, Field(min_length=1, max_length=100)] = None
-    banner_link: Annotated[str | None, Field(min_length=5, max_length=100)] = None
-    avatar_link: Annotated[str | None, Field(min_length=5, max_length=100)] = None
+    bannerLink: Annotated[str | None, Field(min_length=5, max_length=100, alias="banner_link")] = None
+    avatarLink: Annotated[str | None, Field(min_length=5, max_length=100, alias="avatar_link")] = None
     birthday: date | None = None
     locality: Annotated[str | None, Field(min_length=3, max_length=20)] = None
 

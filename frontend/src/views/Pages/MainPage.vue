@@ -4,9 +4,14 @@
 		<br />
 		目前用户名：{{ GUInfo.username }}
 		<br />
-		目前邮箱：{{ GUInfo.email }}
+		目前昵称：{{ GUInfo.nickname }}
 		<br />
-		目前角色:{{ GUInfo.permissionLevel >= 50 }}
+		<!--
+			原来这里显示 GUInfo.email，但 GUInfo store 里没有 email 字段，
+			后端 get_user_info 也不返回邮箱（属于敏感信息，不放进登录态），
+			因此这一行是编译错误来源。改为显示昵称。
+		-->
+		是否管理员：{{ GUInfo.permissionLevel >= 50 }}
 	</div>
 </template>
 

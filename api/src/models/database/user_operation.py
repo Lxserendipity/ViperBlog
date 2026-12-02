@@ -1,37 +1,30 @@
 import datetime
 import uuid
+from hashlib import sha256
+from hmac import compare_digest
 
-import pymysql
-from dbutils.pooled_db import PooledDB
-from sqlalchemy import Column, String, create_engine, DateTime, INT, ForeignKey, PrimaryKeyConstraint, Date
-from sqlalchemy.orm import declarative_base, sessionmaker, relationship
+from sqlalchemy import Boolean, CheckConstraint, Column, String, DateTime, INT, ForeignKey, PrimaryKeyConstraint, Date, Index, func
+from sqlalchemy.exc import IntegrityError, SQLAlchemyError
+from sqlalchemy.orm import relationship
 
-pool = PooledDB (
-    blocking=True,
-    mincached = 5,
-    maxcached = 10,
-    maxconnections = 15,
-    host = "127.0.0.1",
-    port = 3306,
-    user = "root",
-    password = "15935724685",
-    database = "forum",
-    ping = 1,
-    charset = 'utf8mb4',
-    creator=pymysql
-)
+from .base import Base, SessionLocal
+from .feed_revision import bump_feed_revision
 
-Base = declarative_base()
+ADMIN_PERMISSION_LEVEL = 50
+SUPER_ADMIN_PERMISSION_LEVEL = 100
+TITLE_NORMAL = 'normal'
+TITLE_OFFICIAL = 'official'
 
 class UserAuth(Base):
     __tablename__ = 'user_auth'
     UUID = Column(String(36),nullable=False,primary_key=True)
-    Email = Column(String(25),nullable=False)
-    Username = Column(String(15),nullable=False)
+    Email = Column(String(50), nullable=False, unique=True)
+    EmailVerifiedAt = Column(DateTime)
+    Username = Column(String(15), nullable=False, unique=True)
     PasswordHash = Column(String(60),nullable=False)
     PermissionLevel = Column(INT, nullable = False)
-    Nickname = Column(String(100))
-    LastLoginAt = Column(DateTime)
+    Nickname = Column(String(20))
+    LastLoginAt = Column(String(255))  # 兼容历史时间文本
 
     profile = relationship(
         "UserProfile",
@@ -55,9 +48,17 @@ class UserProfile(Base):
     __tablename__ = 'user_profile'
     UUID = Column(String(36),ForeignKey('user_auth.UUID'),nullable=False,primary_key=True)
     Bio = Column(String(100))
+    Homepage = Column(String(255))
+    CanHostPermanent = Column(Boolean, nullable=False, server_default='0')
     AvatarLink = Column(String(100))
     BannerLink = Column(String(100))
-    CreatedAt = Column(DateTime)
+    CreatedAt = Column(DateTime, nullable=False, server_default=func.now())
+    Title = Column(String(30))
+    TitleType = Column(String(8), nullable=False, server_default=TITLE_NORMAL)
+    __table_args__ = (
+        CheckConstraint("BINARY TitleType IN ('normal', 'official')", name='ck_user_profile_title_type'),
+        Index('ix_user_profile_title_type', 'TitleType', 'UUID'),
+    )
     Birthday = Column(Date)
     Locality = Column(String(20))
 
@@ -73,18 +74,13 @@ class UserFollow(Base):
 
     FromUUID = Column(String(36), ForeignKey('user_auth.UUID'), nullable=False)
     ToUUID = Column(String(36), ForeignKey('user_auth.UUID'), nullable=False)
-    FollowTime = Column(DateTime, default=datetime.datetime.now())
+    FollowTime = Column(DateTime, server_default=func.now())
     __table_args__ = (
         PrimaryKeyConstraint('FromUUID', 'ToUUID'),
+        Index('ix_user_follow_to', 'ToUUID'),
     )
     follower = relationship("UserAuth", foreign_keys= FromUUID, back_populates="following")#查询我关注谁的了 关注列表 我关注了谁
     followed = relationship("UserAuth", foreign_keys= ToUUID, back_populates="followers")#查询去关注我的了 粉丝列表 被谁关注了
-
-engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/forum')
-SessionLocal = sessionmaker(bind=engine)
-
-
-Base.metadata.create_all(engine)
 
 class UserNotFoundError(Exception):
     pass
@@ -103,226 +99,231 @@ class OperationAlreadyExist(Exception):
 class InvalidOperation(Exception):
     pass
 
-def create_user(email,username,password,deviceId=None):
-    Session = SessionLocal()
-    register_query = Session.query(UserAuth).filter((UserAuth.Email == email) & (UserAuth.Username == username)).first()
-    if register_query is not None:
+def _check_account_conflict(session, email, username):
+    query = session.query(UserAuth.UUID)
+    same_email = query.filter_by(Email=email).scalar()
+    same_name = query.filter_by(Username=username).scalar()
+    if same_email and same_email == same_name:
         raise UserAlreadyRegister
-    email_query = Session.query(UserAuth).filter(UserAuth.Email == email).first()
-    if email_query is not None:
+    if same_email:
         raise EmailAlreadyUsed
-    username_query = Session.query(UserAuth).filter(UserAuth.Username == username).first()
-    if username_query is not None:
+    if same_name:
         raise UsernameAlreadyUsed
+
+
+def create_user(email, username, password, deviceId=None, *, email_verified=False, permission_level=1):
+    user_uuid = str(uuid.uuid4())
     try:
-        UUID = str(uuid.uuid4())
-        while Session.query(UserAuth).filter(UserAuth.UUID == UUID).first():
-            UUID = str(uuid.uuid4())
+        with SessionLocal.begin() as session:
+            _check_account_conflict(session, email, username)
+            session.add(UserAuth(
+                Username=username, Email=email, PasswordHash=password, UUID=user_uuid,
+                EmailVerifiedAt=datetime.datetime.now(datetime.timezone.utc).replace(tzinfo=None) if email_verified else None,
+                LastLoginAt=datetime.datetime.now().isoformat(sep=' ', timespec='seconds'),
+                Nickname=username, PermissionLevel=permission_level,
+            ))
+            session.add(UserProfile(
+                UUID=user_uuid, Bio='该用户还没有个人签名',
+                AvatarLink='/Resources/user/default/avatar/DefaultUserAvatar.png',
+                BannerLink='/Resources/user/default/banner/Default.png',
+            ))
+    except IntegrityError as error:
+        with SessionLocal() as session:
+            _check_account_conflict(session, email, username)
+        raise UnknownDatabaseError from error
+    except SQLAlchemyError as error:
+        raise UnknownDatabaseError from error
+    return user_uuid
 
-        new_user = UserAuth(Username = username, Email=email, PasswordHash=password, UUID=UUID,LastLoginAt=datetime.datetime.now().replace(microsecond=0),Nickname=username,PermissionLevel=1)
-        new_user_profile=UserProfile(UUID = UUID,Bio='该用户还没有个人签名',  CreatedAt=datetime.datetime.now().replace(microsecond=0), AvatarLink='/Resources/user/default/avatar/DefaultUserAvatar.png',BannerLink='/Resources/user/default/banner/Default.png')
-        #缺少默认头像和条幅
-        Session.add(new_user)
-        Session.add(new_user_profile)
-    except Exception as e:
-        raise UnknownDatabaseError
-    Session.commit()
-    Session.close()
-    return UUID
 
-def login_user(password, email=None, username=None, deviceId = None):
-    Session = SessionLocal()
-    if email is not None:
-        user_query = Session.query(UserAuth).filter(UserAuth.Email == email).first()
-    elif username is not None:
-        user_query = Session.query(UserAuth).filter(UserAuth.Username == username).first()
-    else:
-        raise UnknownDatabaseError
-    if not user_query:
-        raise UserNotFoundError
+def login_user(password, email=None, username=None, deviceId=None):
+    with SessionLocal() as session:
+        if email is not None:
+            user = session.query(UserAuth).filter_by(Email=email).first()
+        elif username is not None:
+            user = session.query(UserAuth).filter_by(Username=username).first()
+        else:
+            raise UnknownDatabaseError
+        if user is None:
+            raise UserNotFoundError
+        return {'UUID': user.UUID, 'password': user.PasswordHash}
 
-    user_query.LastLoginAt = datetime.datetime.now().replace(microsecond=0)
-    UUID = user_query.UUID
-    password = user_query.PasswordHash
-    Session.commit()
-    Session.close()
-    return {'UUID' : UUID , 'password':password}
 
-#只有邮箱验证码验证过后才能用
-def get_UUID(username = None,email = None):
-    UUID = None
-    Session = SessionLocal()
-    username_query = Session.query(UserAuth).filter(UserAuth.Username == username).first()
-    if username_query:
-        UUID = username_query.UUID
-    email_query = Session.query(UserAuth).filter(UserAuth.Email == email).first()
-    if email_query:
-        UUID = email_query.UUID
-    Session.close()
-    if UUID is None:
-        raise UserNotFoundError
-    else:
+def record_login(UUID):
+    with SessionLocal.begin() as session:
+        user = session.get(UserAuth, UUID)
+        if user is None:
+            raise UserNotFoundError
+        user.LastLoginAt = datetime.datetime.now().isoformat(sep=' ', timespec='seconds')
+
+
+def get_UUID(username=None, email=None):
+    with SessionLocal() as session:
+        query = session.query(UserAuth.UUID)
+        if email is not None:
+            UUID = query.filter_by(Email=email).scalar()
+        elif username is not None:
+            UUID = query.filter_by(Username=username).scalar()
+        else:
+            UUID = None
+        if UUID is None:
+            raise UserNotFoundError
         return UUID
 
+
 def get_permission_level(UUID):
-    Session = SessionLocal()
-    user_query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    permission_level = user_query.PermissionLevel
-    Session.close()
-    return permission_level
+    with SessionLocal() as session:
+        user = session.get(UserAuth, UUID)
+        if user is None:
+            raise UserNotFoundError
+        return user.PermissionLevel
+
 
 def get_user_status(UUID):
-    Session = SessionLocal()
-    user_query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    exist = bool(user_query)
-    Session.close()
-    return exist
+    with SessionLocal() as session:
+        return session.get(UserAuth, UUID) is not None
+
 
 def get_user_info(UUID):
-    Session = SessionLocal()
-    user_query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    user_profile_query = Session.query(UserProfile).filter(UserProfile.UUID == UUID).first()
-    if user_query is None:
-        raise UserNotFoundError
-    data = {
-        'username' : user_query.Username,
-        'nickname': user_query.Nickname,
-        'avatarLink':user_profile_query.AvatarLink,
-        'permissionLevel':user_query.PermissionLevel
+    with SessionLocal() as session:
+        user = session.get(UserAuth, UUID)
+        if user is None:
+            raise UserNotFoundError
+        return {
+            'username': user.Username,
+            'nickname': user.Nickname,
+            'avatarLink': user.profile.AvatarLink if user.profile else None,
+            'permissionLevel': user.PermissionLevel,
+        }
+
+
+def title_info(profile):
+    return {
+        'title': profile.Title if profile else None,
+        'titleType': profile.TitleType if profile else TITLE_NORMAL,
     }
-    Session.close()
-    return data
 
-def get_user_details(UUID,target_username):
+
+def get_user_details(UUID, target_username):
+    with SessionLocal() as session:
+        requester = session.get(UserAuth, UUID)
+        target = session.query(UserAuth).filter_by(Username=target_username).first()
+        if requester is None or target is None or target.profile is None:
+            raise UserNotFoundError
+        profile = target.profile
+        data = {
+            'username': target.Username, 'nickname': target.Nickname, 'bio': profile.Bio,
+            'lastLoginAt': target.LastLoginAt, 'avatarLink': profile.AvatarLink,
+            'bannerLink': profile.BannerLink,
+            'birthday': profile.Birthday.isoformat() if profile.Birthday else None,
+            'locality': profile.Locality, 'homepage': profile.Homepage,
+            'canManage': can_manage_target(UUID, requester.PermissionLevel, target), **title_info(profile),
+        }
+        if requester.PermissionLevel >= ADMIN_PERMISSION_LEVEL or UUID == target.UUID:
+            data.update({'email': target.Email, 'createdAt': profile.CreatedAt})
+        return data
+
+
+def modify_user_details(UUID, data, *, actor_uuid):
+    with SessionLocal.begin() as session:
+        user = session.get(UserAuth, UUID, with_for_update=True)
+        if user is None or user.profile is None:
+            raise UserNotFoundError
+        require_owner_or_admin(session, actor_uuid, user)
+        author_changed = (
+            bool(data.get('nickname')) and data['nickname'] != user.Nickname
+            or bool(data.get('avatarLink')) and data['avatarLink'] != user.profile.AvatarLink
+        )
+        if data.get('nickname'):
+            user.Nickname = data['nickname']
+        for key, attribute in (
+            ('avatarLink', 'AvatarLink'), ('bio', 'Bio'), ('bannerLink', 'BannerLink'),
+            ('birthday', 'Birthday'), ('locality', 'Locality'),
+        ):
+            if data.get(key):
+                setattr(user.profile, attribute, data[key])
+        if author_changed:
+            bump_feed_revision(session)
+
+
+def can_manage_target(actor_uuid, actor_level, target, *, admin_only=False):
+    if not admin_only and actor_uuid == target.UUID:
+        return True
+    minimum = SUPER_ADMIN_PERMISSION_LEVEL if target.PermissionLevel >= SUPER_ADMIN_PERMISSION_LEVEL else ADMIN_PERMISSION_LEVEL
+    return actor_level is not None and actor_level >= minimum
+
+
+def require_owner_or_admin(session, actor_uuid, target, *, admin_only=False):
+    level = session.query(UserAuth.PermissionLevel).filter_by(UUID=actor_uuid).scalar()
+    if not can_manage_target(actor_uuid, level, target, admin_only=admin_only):
+        raise PermissionError
+
+
+def modify_user_password(UUID, password, password_version, *, verified_email=None):
+    from .token_operation import Token
+
+    with SessionLocal.begin() as session:
+        user = session.get(UserAuth, UUID, with_for_update=True)
+        if user is None:
+            raise UserNotFoundError
+        if not compare_digest(sha256(user.PasswordHash.encode()).hexdigest(), password_version):
+            raise UserPasswordError
+        if verified_email is not None and (user.Email != verified_email or user.EmailVerifiedAt is None):
+            raise UserPasswordError
+        user.PasswordHash = password
+        session.query(Token).filter_by(UUID=UUID).delete()
+
+
+def get_password_hash(UUID):
+    """取出该用户存库的 bcrypt 摘要，交给 utils.hash_schemas.verify_password 校验。
+
+    数据库层不做密码比较：库里存的是 bcrypt 摘要，
+    直接用 `==` 和前端传来的 SHA-256 比是永远不会相等的。
+    """
     Session = SessionLocal()
-    requester_query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    isAdmin = requester_query.PermissionLevel >= 50
-    if requester_query is None:
-        raise UserNotFoundError
-    #目标用户
-    user_query_base = Session.query(UserAuth).filter(UserAuth.Username == target_username).first()
-    if user_query_base is None:
-        raise UserNotFoundError
-    target_UUID = user_query_base.UUID
-    user_query_details = Session.query(UserProfile).filter(UserProfile.UUID == target_UUID).first()
-
-    #直接传前端，按前端格式来
-    data = {
-        'username': user_query_base.Username,
-        'nickname': user_query_base.Nickname,
-        'bio' :user_query_details.Bio,
-        'lastLoginAt': user_query_base.LastLoginAt,
-        'avatarLink': user_query_details.AvatarLink,
-        'bannerLink': user_query_details.BannerLink,
-        'birthday':user_query_details.Birthday.strftime('%Y-%m-%d') if user_query_details.Birthday is not None else None,
-        'locality':user_query_details.Locality
-    }
-    if isAdmin:
-        data.update({
-            'email': user_query_base.Email,
-            'createdAt': user_query_details.CreatedAt
-        })
-    #分开是为了怕后面管理员有更多操作
-    #用户自己
-    elif UUID == target_UUID:
-        data.update({
-            'email': user_query_base.Email,
-            'createdAt': user_query_details.CreatedAt
-        })
-    Session.close()
-    return data
-
-def modify_user_details(UUID, data):
-    Session = SessionLocal()
-    banner_link = data.get("bannerLink")
-    nickname = data.get('nickname')
-    avatar_link = data.get("avatarLink")
-    bio = data.get("bio")
-    locality = data.get("locality")
-    birthday = data.get("birthday")
-    user_query = Session.query(UserProfile).filter(UserProfile.UUID == UUID).first()
-    user_auth_query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    if nickname:
-        user_auth_query.Nickname=nickname
-    if avatar_link:
-        user_query.AvatarLink=avatar_link
-    if bio:
-        user_query.Bio = bio
-    if banner_link:
-        user_query.BannerLink = banner_link
-    if birthday:
-        user_query.Birthday = birthday
-    if locality:
-        user_query.Locality = locality
-    Session.commit()
-    Session.close()
-    return
-
-def modify_user_password(UUID, password):
-    Session = SessionLocal()
-    query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    query.PasswordHash = password
-    Session.commit()
-    Session.close()
-
-def verify_password(UUID,input_password):
-    Session = SessionLocal()
-    query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    result = (query.PasswordHash == input_password)
-    Session.commit()
-    Session.close()
-    if result:
-        return None
-    else :
-        raise UserPasswordError
-
-def create_follow(from_UUID,to_username):
-    Session = SessionLocal()
-    from_info = Session.query(UserAuth).filter(UserAuth.UUID == from_UUID).first()
-    to_info = Session.query(UserAuth).filter(UserAuth.Username ==  to_username).first()
-    if from_info is None or to_info is None:
-        raise UserNotFoundError
-    from_UUID =from_info.UUID
-    to_UUID = to_info.UUID
-    if from_UUID == to_UUID:
-        raise InvalidOperation
-
-    Exist = Session.query(UserFollow).filter((UserFollow.FromUUID == from_UUID) & (UserFollow.ToUUID == to_UUID)).first()
-    if Exist:
-        raise OperationAlreadyExist
-    else:
-        try:
-            new_follow = UserFollow(FromUUID=from_UUID,ToUUID=to_UUID)
-            Session.add(new_follow)
-        except Exception as e:
-            raise UnknownDatabaseError
-        Session.commit()
+    try:
+        query = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
+        if query is None:
+            raise UserNotFoundError
+        return query.PasswordHash
+    finally:
         Session.close()
+
+def create_follow(from_UUID, to_username):
+    try:
+        with SessionLocal.begin() as session:
+            from_user = session.get(UserAuth, from_UUID)
+            to_user = session.query(UserAuth).filter_by(Username=to_username).first()
+            if from_user is None or to_user is None:
+                raise UserNotFoundError
+            if from_user.UUID == to_user.UUID:
+                raise InvalidOperation
+            session.add(UserFollow(FromUUID=from_user.UUID, ToUUID=to_user.UUID))
+            session.flush()
+            bump_feed_revision(session)
+    except IntegrityError as error:
+        if error.orig.args[0] == 1062:
+            raise OperationAlreadyExist from error
+        raise UnknownDatabaseError from error
+    except SQLAlchemyError as error:
+        raise UnknownDatabaseError from error
 
 
 def get_follow_list(username):
-    def serialize_user(user: UserAuth):
+    def serialize(users):
+        return [{'username': user.Username, 'nickname': user.Nickname} for user in users]
+
+    with SessionLocal() as session:
+        user = session.query(UserAuth).filter_by(Username=username).first()
+        if user is None:
+            raise UserNotFoundError
+        followers = session.query(UserAuth).join(UserFollow, UserFollow.FromUUID == UserAuth.UUID)
+        following = session.query(UserAuth).join(UserFollow, UserFollow.ToUUID == UserAuth.UUID)
         return {
-            "username": user.Username,
-            "nickname": user.Nickname,
+            'followers': serialize(followers.filter(UserFollow.ToUUID == user.UUID).all()),
+            'following': serialize(following.filter(UserFollow.FromUUID == user.UUID).all()),
         }
-    Session = SessionLocal()
-    user_info = Session.query(UserAuth).filter(UserAuth.Username == username).first()
-    if user_info is None:
-        raise UserNotFoundError
-    followers_UUID_list = [follow.FromUUID for follow in user_info.followers]
-    following_UUID_list = [follow.ToUUID for follow in user_info.following]
-    followers_username_list_data = Session.query(UserAuth).filter(UserAuth.UUID.in_(followers_UUID_list)).all()
-    following_username_list_data = Session.query(UserAuth).filter(UserAuth.UUID.in_(following_UUID_list)).all()
-    followers_info_list = [serialize_user(user) for user in followers_username_list_data]
-    following_info_list = [serialize_user(user) for user in following_username_list_data]
-    data = {
-        'followers': followers_info_list,
-        'following': following_info_list
-    }
-    Session.commit()
-    Session.close()
-    return data
+
 
 def is_following(from_username: str, to_username: str) -> bool:
     Session = SessionLocal()

@@ -1,3 +1,4 @@
+import jwt
 from flask import request
 
 from models.database.user_operation import create_follow, UnknownDatabaseError, UserNotFoundError, \
@@ -8,7 +9,11 @@ from authorization_server.token import check_token
 
 def create_follow_handler(to_username):
     Token = request.cookies.get('Token')
-    payload = check_token(Token)
+    # check_token 原来在 try 之外，令牌过期时抛 PyJWTError 直接 500
+    try:
+        payload = check_token(Token)
+    except jwt.PyJWTError:
+        return res(100105, 401, 'The token has expired')
     try:
         create_follow(payload["UUID"],to_username)
     except UnknownDatabaseError:

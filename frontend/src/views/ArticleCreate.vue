@@ -1,6 +1,6 @@
 <template>
-	<div class="h-full w-full overflow-auto px-30">
-		<div class="mb-10 pt-15 text-2xl">
+	<div class="min-h-full w-full min-w-0 overflow-x-hidden px-3 sm:px-8 xl:px-30">
+		<div class="mb-10 pt-20 text-2xl xl:pt-15">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				width="30"
@@ -16,12 +16,12 @@
 			>
 				<polyline points="15 18 9 12 15 6" />
 			</svg>
-			创建新文章
+			{{ announcement ? "新建公告" : "创建新文章" }}
 		</div>
-		<div class="grid gap-5 px-5">
+		<div class="grid min-w-0 gap-5 px-0 sm:px-5">
 			<div>
 				<label
-					for="account"
+					for="title"
 					class="text-md ml-3 flex h-10 items-center font-medium text-gray-700"
 				>
 					标题
@@ -33,7 +33,7 @@
 					maxlength="30"
 					required
 					id="title"
-					class="w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+					class="w-full max-w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 				/>
 			</div>
 
@@ -55,7 +55,7 @@
 					type="text"
 					id="tags"
 					required
-					class="w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+					class="w-full max-w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 				/>
 			</div>
 
@@ -153,10 +153,10 @@
 			</div>
 			<div class="grid h-20 w-full justify-end items-center mb-5">
 				<button
-				@click = "createArticleData()"
+				:disabled="publishing" @click="announcement ? submitAnnouncement() : createArticleData()"
 				class="text-xl focus:shadow:lg h-11 w-30 transform cursor-pointer rounded-xl bg-gray-900 text-white transition duration-250 ease-in-out hover:scale-105 hover:bg-gray-800 hover:shadow-xl focus:bg-gray-900 focus:ring-2 focus:ring-gray-900 focus:ring-offset-2 active:scale-95"
 			>
-				保存
+				{{ announcement ? (publishing ? "发布中…" : "发布公告") : "保存" }}
 			</button>
 			</div>
 		</div>
@@ -170,7 +170,7 @@
 <script setup lang="ts">
 import { computed, onMounted, reactive, ref } from "vue";
 import { useRouter } from "vue-router";
-import { createArticle, updateArticle } from "../api/Article";
+import { createArticle, publishAnnouncement, updateArticle } from "../api/Article";
 import { useStores } from "../pinia/Stores";
 import { MdEditor, type Themes } from "md-editor-v3";
 import "md-editor-v3/lib/style.css";
@@ -179,6 +179,8 @@ import { blobToUniquePng } from "../service/FileSave";
 import { uploadFile } from "../api/OtherServer.ts";
 import { validateArticleInput, validateCoverLink, validateURL } from "../service/ArticleAuthorization";
 import { checkImg } from "../service/FileCheck.ts";
+const props = defineProps<{ announcement?: boolean }>();
+const publishing = ref(false);
 const displayUploadImg = ref(false)
 const isUploadNewImg = ref(false);
 const textLength = computed(() => {
@@ -207,7 +209,7 @@ const articleData = ref({
 		summary: "",
 		URL: "/Resources/article/default/markdown/Default.md",
 		coverLink: "",
-		readingTime: undefined,
+		readingTime: props.announcement ? 2 : undefined,
 });
 const state = reactive({
 	content:"",
@@ -292,6 +294,42 @@ async function uploadMarkdown(articleId:number) {
 	if(urls)
 		articleData.value.URL = urls[0];
 }
+async function submitAnnouncement() {
+	if (publishing.value) return;
+	const { title, summary, tags, readingTime } = articleData.value;
+	const check = validateArticleInput({ title, summary, tags, readingTime });
+	if (check) {
+		MBox.useMsgBox(check.msgType, check.Title, check.Text);
+		return;
+	}
+	if (!state.content.trim() || !readingTime) {
+		MBox.useMsgBox("Warning", "请补全公告", "请填写正文和阅读时间");
+		return;
+	}
+	publishing.value = true;
+	try {
+		const data = new FormData();
+		data.append("article", JSON.stringify({ title, summary, tags, readingTime, URL: "", coverLink: "" }));
+
+		mdResources.value.files.forEach((file, index) => {
+			const url = mdResources.value.urls[index];
+			if (state.content.includes(url)) {
+				data.append("imageUrls", url);
+				data.append("images", file);
+			}
+		});
+		data.append("content", state.content);
+		if (imgFile.value) data.append("cover", blobToUniquePng(imgFile.value));
+		await publishAnnouncement(data);
+		MBox.useMsgBox("Accept", "发布成功", "公告已发布到首页");
+		await router.replace("/admin/announcements");
+	} catch (error: any) {
+		MBox.useMsgBox("Error", "公告发布失败", error.response?.data?.message || "请稍后重试");
+	} finally {
+		publishing.value = false;
+	}
+}
+
 async function createArticleData(){
 	try{
 		if(articleData.value.coverLink == ""){
@@ -378,7 +416,9 @@ async function createArticleData(){
 
 
 onMounted(async () => {
-	state.content = await fetch(`${resourcesURL}/${articleData.value.URL}`).then((res) =>
+	// URL 本身已经以 /Resources/ 开头，这里再补一个斜杠会拼出
+	// http://host//Resources/... 的双斜杠路径（其它地方都是直接拼接）
+	if (!props.announcement) state.content = await fetch(`${resourcesURL}${articleData.value.URL}`).then((res) =>
 			res.text()
 		);
 	AppFlow.closeTopBar = true;

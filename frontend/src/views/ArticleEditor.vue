@@ -1,6 +1,6 @@
 <template>
-	<div class="h-full w-full overflow-auto px-30">
-		<div class="mb-10 pt-15 text-2xl">
+	<div class="min-h-full w-full min-w-0 overflow-x-hidden px-3 sm:px-8 xl:px-30">
+		<div class="mb-10 pt-20 text-2xl xl:pt-15">
 			<svg
 				xmlns="http://www.w3.org/2000/svg"
 				width="30"
@@ -18,7 +18,7 @@
 			</svg>
 			页面编辑
 		</div>
-		<div class="grid gap-5 px-5">
+		<div class="grid min-w-0 gap-5 px-0 sm:px-5">
 			<div>
 				<label
 					for="account"
@@ -33,7 +33,7 @@
 					maxlength="30"
 					required
 					id="title"
-					class="w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+					class="w-full max-w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 				/>
 			</div>
 
@@ -55,7 +55,7 @@
 					type="text"
 					id="tags"
 					required
-					class="w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+					class="w-full max-w-100 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 				/>
 			</div>
 
@@ -380,7 +380,8 @@ async function getArticleData(ID: string) {
 	try {
 		const response = await getArticleDetails(ID);
 		articleData.value = response.data.data;
-		state.content = await fetch(`${resourcesURL}/${articleData.value.articleInfo.URL}`).then((res) =>
+		// 同 ArticleCreate.vue：URL 已含前导斜杠，不要重复添加
+		state.content = await fetch(`${resourcesURL}${articleData.value.articleInfo.URL}`).then((res) =>
 			res.text()
 		);
 		nowTempCoverUrl.value = `${resourcesURL}${articleData.value.articleInfo.coverLink}`;

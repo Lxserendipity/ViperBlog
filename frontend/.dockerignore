@@ -1,0 +1,14 @@
+# 不要把这些送进构建上下文：会显著拖慢 docker build，
+# 且 node_modules 里可能含有宿主机平台的二进制（如 win32-x64），
+# 拷进 Linux 镜像会直接导致构建或运行失败
+node_modules
+dist
+.env
+.env.local
+.env.*.local
+*.log
+.vscode
+.idea
+image.png
+image-1.png
+需求文档.txt

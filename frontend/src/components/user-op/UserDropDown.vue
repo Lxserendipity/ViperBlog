@@ -2,7 +2,7 @@
 	<div class="grid w-full place-items-center">
 		<transition name="login_register_button">
 			<div
-				v-if="loginRegisterBox"
+				v-if="AppFlow.isReady && !GUInfo.isLogin"
 				class="cs-opButton grid h-9.5 w-31 grid-cols-2 grid-rows-1 gap-0 rounded-[18px] border-2 border-[#1D1E2C] text-gray-800"
 				:style="opButtonStyle"
 			>
@@ -26,14 +26,14 @@
 			</div>
 		</transition>
 		<div
-			@mouseenter="dropDownShow = true"
-			@mouseleave="dropDownShow = false"
+			@mouseenter="useHover(true)"
+			@mouseleave="useHover(false)"
 			class="relative top-0 flex w-auto justify-center"
-			@click="bottomClick()"
 		>
 			<transition name="Account_box">
-				<div
-					v-if="accountBox"
+				<RouterLink
+					v-if="AppFlow.isReady && GUInfo.isLogin"
+					:to="`/profile/${encodeURIComponent(GUInfo.username)}`"
 					class="cs-account flex h-11 w-auto cursor-pointer items-center gap-2 rounded-4xl bg-[#E5E5E599] p-2 pr-4 pl-4 text-black opacity-90 transition duration-500 hover:bg-[#E5e5e5] hover:opacity-100"
 				>
 					<img
@@ -43,18 +43,18 @@
 					<div class="max-w-30 truncate overflow-hidden rounded-r-2xl pr-0.5 pl-0.5">
 						{{ GUInfo.nickname }}
 					</div>
-				</div>
+				</RouterLink>
 			</transition>
 
 			<!-- dropdown外透明边框 -->
 			<transition name="dropDown" appear>
-				<div class="fixed top-13 z-9 h-auto w-55" v-show="dropDownShow && !dropDownPrevent">
+				<div class="absolute right-0 top-11 z-9 h-auto w-55 sm:right-auto" v-if="!dropDownPrevent && dropDownShow && GUInfo.isLogin">
 					<div
 						class="cs-account__dropDown grid-cols-1fr mt-4 grid place-items-center rounded-xl bg-white p-4 shadow-xl"
 					>
 						<img
 							:src="`${resourcesURL}${GUInfo.avatarLink}`"
-							class="h-18 w-18 rounded-[100px] border-2 border-[#FCA311] object-cover"
+							class="h-18 w-18 rounded-full object-cover"
 						/>
 						<div class="mt-2 flex text-center text-lg">
 							{{ GUInfo.nickname }}
@@ -67,7 +67,7 @@
 						<div
 							v-if="GUInfo.permissionLevel >= 50"
 							class="cursor-pointer"
-							@click="toRoute(`/Profile/${GUInfo.username}`)"
+							@click="toRoute('/admin')"
 						>
 							管理员面板
 						</div>
@@ -84,7 +84,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
+import { onUnmounted, ref, watch } from "vue";
 import { useStores } from "../../pinia/Stores.ts";
 import { useRoute, useRouter } from "vue-router";
 
@@ -93,7 +93,7 @@ const dropDownShow = ref(false);
 const { GUInfo, MBox, AppFlow } = useStores();
 const route = useRoute();
 const router = useRouter();
-const Props = defineProps<{
+defineProps<{
 	dropDownPrevent?: boolean;
 }>();
 
@@ -107,47 +107,9 @@ function toPage(Page: string) {
 function toRoute(aimRoute: string) {
 	router.push(aimRoute);
 }
-function bottomClick() {
-	if (Props.dropDownPrevent) {
-		toRoute(`/Profile/${GUInfo.username}`);
-	}
+function useHover(open: boolean) {
+	if (window.matchMedia("(hover: hover) and (pointer: fine)").matches) dropDownShow.value = open;
 }
-const loginRegisterBox = ref(false);
-const accountBox = ref(false);
-let Timer: number | undefined;
-function authTransitioning() {
-	if (GUInfo.isLogin) {
-		loginRegisterBox.value = false;
-		accountBox.value = false;
-		clearTimeout(Timer);
-		Timer = setTimeout(() => {
-			accountBox.value = true;
-		}, 300);
-	} else {
-		dropDownShow.value = false;
-		accountBox.value = false;
-		clearTimeout(Timer);
-		Timer = setTimeout(() => {
-			loginRegisterBox.value = true;
-		}, 300);
-	}
-}
-
-//如果路由守卫判断完登陆状态，会将AppFlow.isReady=true,这时候第一次更新
-watch(
-	() => AppFlow.isReady,
-	() => {
-		if (AppFlow.isReady) authTransitioning();
-	}
-);
-//只有登陆状态变了才更新
-watch(
-	() => GUInfo.isLogin,
-	() => {
-		authTransitioning();
-	}
-);
-
 watch(
 	() => route.fullPath,
 	() => {
@@ -159,6 +121,7 @@ const loginButtonStyle = ref("color:white");
 const registerButtonStyle = ref("color:black");
 
 let switchTimer: number | undefined;
+onUnmounted(() => clearTimeout(switchTimer));
 function switchOpButtonStyle(is_switch: boolean, delay: boolean) {
 	if (is_switch) {
 		clearTimeout(switchTimer);

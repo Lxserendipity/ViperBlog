@@ -7,8 +7,9 @@
 				<h2 class="text-md my-2 text-center font-semibold text-gray-800">选择省</h2>
 				<ScrollWrapper>
 					<div class="grid grid-cols-1 gap-1 p-2">
+						<!-- 只需要 key（省份名），不取 value，用 Object.keys 避免声明未使用的变量 -->
 						<div
-							v-for="(cities, province) in provinceCityData"
+							v-for="province in Object.keys(provinceCityData)"
 							:key="province"
 							@click="selectProvince(province)"
 							:class="[

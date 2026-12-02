@@ -44,11 +44,14 @@
 							v-model="userInfo.password"
 							placeholder="••••••••"
 							id="psw"
+							autocomplete="new-password"
+							aria-describedby="new-password-hint"
 							type="password"
 							required
-							class="cs-form__psw w-70 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+							class="cs-form__psw w-70 rounded-xl border-2 border-gray-300 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-blue-600 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 						/>
 					</div>
+					<p id="new-password-hint" class="mb-3 text-xs text-gray-600">{{ passwordHint }}</p>
 					<!-- 确认密码 -->
 					<div>
 						<label for="pswA" class="block h-7 text-sm font-medium text-gray-700"
@@ -58,9 +61,10 @@
 							v-model="userInfo.passwordAuth"
 							placeholder="••••••••"
 							id="pswA"
+							autocomplete="new-password"
 							type="password"
 							required
-							class="cs-form__psw w-70 rounded-xl border border-gray-400 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-gray-900 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
+							class="cs-form__psw w-70 rounded-xl border-2 border-gray-300 bg-white/80 px-3.5 py-2.5 text-gray-900 transition focus:border-blue-600 focus:ring-2 focus:ring-gray-900/10 focus:outline-none"
 						/>
 					</div>
 				</div>
@@ -95,10 +99,9 @@
 
 <script setup lang="ts">
 import { ref } from "vue";
-import { validateInput } from "../../service/UserAuthorization";
+import { passwordHint, validateInput } from "../../service/UserAuthorization";
 import { modifyPassword } from "../../api/User.ts";
 import { useStores } from "../../pinia/Stores.ts";
-import { sha256Hex } from "../../service/HashEncode.ts";
 const { GUInfo, MBox, AppFlow } = useStores();
 
 const userInfo = ref({
@@ -110,17 +113,19 @@ const userInfo = ref({
 async function userInfoCheck() {
 	const checkInfo = validateInput(userInfo.value);
 	if (!checkInfo) {
-		await modifyPassword({ password: await sha256Hex(userInfo.value.password) })
+		await modifyPassword({ password: userInfo.value.password })
 			.then(() => {
+				GUInfo.resetGUInfo();
 				AppFlow.toPage("Login");
 				MBox.useMsgBox("Accept", "修改成功", "请重新登录");
 			})
 			.catch((error) => {
-				if (error.response.data.code == 100105) {
-					console.log(error.response);
+				if (error.response?.data?.code == 100105) {
 					MBox.useMsgBox("Error", "操作过期", "请重新验证");
 					AppFlow.toPage("");
-				} else if (error.response.data.code == 400101) {
+				} else if (error.response?.data?.code == 100112) {
+					MBox.useMsgBox("Warning", "密码格式错误", passwordHint);
+				} else if (error.response?.data?.code == 400101) {
 					MBox.useMsgBox("Error", "权限不足", "请联系管理员（伟大的李奇运）");
 				} else {
 					MBox.useMsgBox("Error", "未知错误", "查看后端");

@@ -1,0 +1,13 @@
+services:
+  api:
+    image: lxsbbs-local-api:local
+    environment: &local-auth
+      COOKIE_SECURE: "false"
+      CORS_ORIGINS: http://127.0.0.1:18780
+  image-cleanup:
+    image: lxsbbs-local-api:local
+    environment: *local-auth
+  frontend:
+    image: lxsbbs-local-web:local
+    ports: !override
+      - "127.0.0.1:18780:80"

@@ -1,6 +1,6 @@
 #其实是通过拦截器检测
 from flask import request
-from utils.response import response as res, response_delete_token
+from utils.response import response as res
 from authorization_server.token import check_token
 from models.database.user_operation import get_user_info
 
@@ -17,7 +17,5 @@ def login_status_handler():
     else:
         Res = res(100104,200,'User is not logged in')
 
-    TempToken = request.cookies.get('TempToken')
-    if TempToken:
-        Res = response_delete_token(Res,'TempToken')
+    Res.headers['Cache-Control'] = 'no-store'
     return Res

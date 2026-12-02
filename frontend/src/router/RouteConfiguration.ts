@@ -7,6 +7,8 @@ import beforeEachConfiguration from "./BeforeEachCondiguration";
 import ArticlePage from "../views/ArticlePage.vue";
 import ArticleEditor from "../views/ArticleEditor.vue";
 import ArticleCreate from "../views/ArticleCreate.vue";
+import ImageHostPage from "../views/ImageHostPage.vue";
+import AdminPage from "../views/AdminPage.vue";
 
 const routes: Array<RouteRecordRaw> = [
 	{
@@ -32,10 +34,56 @@ const routes: Array<RouteRecordRaw> = [
 	},
 	{
 		path: "/home",
+		name: "home",
 		component: HomePage,
 		meta: {
 			requiresLogin: false,
 		},
+	},
+	{
+		path: "/image-host",
+		component: ImageHostPage,
+		meta: { requiresLogin: true },
+	},
+	{
+		path: "/admin",
+		component: AdminPage,
+		beforeEnter: to => to.query.section === "columns" ? "/admin/columns" : true,
+		meta: { requiresLogin: true, requiresAdmin: true },
+	},
+	{
+		path: "/columns",
+		component: () => import("../views/ColumnsPage.vue"),
+		props: { mode: "browse" },
+	},
+	{
+		path: "/admin/columns",
+		component: () => import("../views/ColumnsPage.vue"),
+		props: { mode: "manage" },
+		meta: { requiresLogin: true, requiresAdmin: true },
+	},
+	{
+		path: "/admin/articles",
+		component: () => import("../views/ColumnsPage.vue"),
+		props: { mode: "articles" },
+		meta: { requiresLogin: true, requiresAdmin: true },
+	},
+	{
+		path: "/admin/announcements",
+		component: () => import("../views/ColumnsPage.vue"),
+		props: { mode: "announcements" },
+		meta: { requiresLogin: true, requiresAdmin: true },
+	},
+	{
+		path: "/admin/announcements/new",
+		component: ArticleCreate,
+		props: { announcement: true },
+		meta: { requiresLogin: true, requiresAdmin: true },
+	},
+	{
+		path: "/console",
+		component: () => import("../views/SiteConsolePage.vue"),
+		meta: { requiresLogin: true, requiresSuperAdmin: true },
 	},
 	{
 		path: "/article/:articleID",

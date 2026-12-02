@@ -2,40 +2,33 @@ import jwt
 from flask import request
 from sqlalchemy.exc import SQLAlchemyError, DatabaseError
 
-from models.database.article_operation import article_exist, get_author_UUID, delete_article, ArticleNotFoundError
-from models.database.user_operation import get_user_info, UserNotFoundError
+from models.database.article_operation import delete_article, ArticleNotFoundError
+from models.database.user_operation import UserNotFoundError
 from utils.response import response
 from authorization_server.token import check_token
 
 
 def delete_article_handler(article_id):
     try:
+        # 原来这一段取令牌的代码整段重复了两遍（还留下一个没用到的
+        # requester_uuid 变量），这里去重
         token = request.cookies.get("Token")
-        if not token:
-            return response(100104, 401, 'User is not logged in')
-        payload = check_token(token)
-        requester_uuid = payload.get("UUID")
         if not token:
             return response(100104, 401, 'User is not logged in')
         payload = check_token(token)
         UUID = payload.get("UUID")
 
-        if not article_exist(article_id):
-            return response(200100,404,'Article Not Found')
-
-        requester_info = get_user_info(UUID)
-        print('测试',requester_info['permissionLevel'],get_author_UUID(article_id))
-        if requester_info['permissionLevel'] <= 50 and get_author_UUID(article_id) != UUID:
-            return response (400101,403,'Forbidden')
-
-        # 4) Delete
-        delete_article(article_id)
+        delete_article(article_id, actor_uuid=UUID)
 
         return response(200203, 200, "Success", {"articleId": article_id})
 
     except UserNotFoundError:
         return response(100106, 404, 'User Not Found')
-    except DatabaseError or SQLAlchemyError:
+    except PermissionError:
+        return response(400101, 403, 'Forbidden')
+    # `except A or B` 在 Python 里等价于 `except A`（or 先求值），
+    # SQLAlchemyError 实际从未被这条分支捕获，必须写成元组
+    except (DatabaseError, SQLAlchemyError):
         return response(500103, 500, "Database Error")
     except ArticleNotFoundError:
         return response(200100, 404, "Article Not found")

@@ -1,15 +1,17 @@
 <!doctype html>
-<html lang="en">
+<!-- 站点内容为中文，lang 应为 zh-CN：屏幕阅读器据此选择发音语种 -->
+<html lang="zh-CN">
   <head>
     <meta charset="UTF-8" />
-    <link rel="icon" type="image/svg+xml" href="/vite.svg" />
-    <link
-      rel="stylesheet"
-      type="text/css"
-      href="./src/assets/styles/base/Reset.css"
-    />
+    <link rel="icon" type="image/png" href="/lxsbbs.png" />
+    <!--
+      这里原本还有一行直接引用 ./src/assets/styles/base/Reset.css 的 <link>。
+      该文件已经由 main.ts 以模块方式导入（会被打包并加上内容哈希），
+      开发环境下这行会让同一份样式被加载两次，因此移除。
+    -->
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>Vite + Vue + TS</title>
+    <meta name="description" content="LxsBBS 内容社区" />
+    <title>LxsBBS · 内容社区</title>
   </head>
   <body>
     <div id="app"></div>

@@ -1,0 +1,39 @@
+services:
+  api:
+    environment: &secure
+      DB_AUTO_CREATE: "false"
+      COOKIE_SECURE: "true"
+      COOKIE_SAMESITE: Lax
+      CORS_ORIGINS: https://${SITE_DOMAIN:?请设置站点域名}
+
+  image-cleanup:
+    environment: *secure
+
+  frontend:
+    ports: !reset []
+    volumes:
+      - ./deploy/nginx:/etc/nginx/lxsbbs:ro
+
+  gateway:
+    image: caddy:2-alpine
+    restart: unless-stopped
+    environment:
+      SITE_DOMAIN: ${SITE_DOMAIN}
+    volumes:
+      - ./deploy:/etc/caddy:ro
+      - caddy_data:/data
+      - caddy_config:/config
+    ports:
+      - "80:80"
+      - "443:443"
+    depends_on:
+      frontend:
+        condition: service_started
+      api:
+        condition: service_healthy
+    networks:
+      - lxsbbs
+
+volumes:
+  caddy_data:
+  caddy_config:

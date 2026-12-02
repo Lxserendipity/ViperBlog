@@ -1,0 +1,9 @@
+# 空键跳过限流。$uri 是 Nginx 规范化后的路径，$http_x_forwarded_for 来自 Caddy。
+map $uri $account_client {
+    default "";
+    /api/auth/account/login $http_x_forwarded_for;
+    /api/auth/account/register $http_x_forwarded_for;
+    /api/verification/email-code/login $http_x_forwarded_for;
+    /api/verification/email-code/reset $http_x_forwarded_for;
+}
+limit_req_zone $account_client zone=account_requests:10m rate=12r/m;

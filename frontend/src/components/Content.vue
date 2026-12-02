@@ -1,47 +1,138 @@
 <template>
 	<div class="h-full w-full">
-		<!-- <div class="fixed z-100 mt-[60px] ml-100 text-red-900">
-			{{ AppFlow.scrollRate }}
-		</div>
-		<div class="fixed z-100 mt-[60px] ml-200 text-red-900">
-			{{ AppFlow.scrollTop }}
-		</div>
-		<div class="fixed text-blue-900">
-			{{ route.fullPath }}
-		</div> -->
 		<div
-			class="h-full w-full [scroll-snap-type:y_proximity] overflow-x-hidden overflow-y-auto bg-[#f4f3f0]"
+			class="route-scroll h-full w-full overflow-x-hidden overflow-y-auto bg-[#f4f3f0]"
+			:class="{
+				'profile-scroll': route.path.startsWith('/profile/'),
+			}"
 			ref="scrollElement"
 			@scroll="updateScroll"
+			@wheel.passive="cancelRestore"
+			@pointerdown="cancelRestore"
 		>
-			<RouterView />
+			<div ref="routeContent" class="w-full" :class="route.name === 'home' ? 'flex min-h-full flex-col' : 'h-full'">
+				<RouterView v-slot="{ Component, route: viewRoute }">
+					<KeepAlive include="HomePage">
+						<component :is="Component" :key="viewRoute.name === 'home' ? 'home' : viewRoute.path" />
+					</KeepAlive>
+				</RouterView>
+			</div>
 		</div>
 	</div>
 </template>
 
 <script setup lang="ts">
-import { ref, watch } from "vue";
-import { RouterView } from "vue-router";
+import { nextTick, onMounted, onUnmounted, ref, watch } from "vue";
+import { RouterView, useRoute, useRouter } from "vue-router";
 import { useStores } from "../pinia/Stores";
-const scrollElement = ref<HTMLElement | null>();
+
+const router = useRouter();
+const route = useRoute();
+const scrollElement = ref<HTMLElement>();
+const routeContent = ref<HTMLElement>();
 const { AppFlow } = useStores();
+const positions = new Map<string, number>();
+const historySession = Math.random().toString(36).slice(2);
+let entryCount = 0;
+let currentEntry: string;
+let pending: number | undefined;
+let observer: ResizeObserver | undefined;
+let sizeObserver: ResizeObserver | undefined;
+
+function historyEntry() {
+	const state = window.history.state ?? {};
+	if (typeof state.routeScrollEntry === "string") return state.routeScrollEntry;
+	// A new push can reuse a position from a discarded forward entry.
+	const entry = historySession + ":" + ++entryCount;
+	window.history.replaceState({ ...state, routeScrollEntry: entry }, "");
+	return entry;
+}
+
 function updateScroll() {
-	if (scrollElement.value) {
-		let clientHeight = scrollElement.value.clientHeight; //浏览器高度
-		let scrollHeight = scrollElement.value.scrollHeight;
-		AppFlow.scrollTop = scrollElement.value.scrollTop;
-		AppFlow.scrollRate = AppFlow.scrollTop / (scrollHeight - clientHeight);
+	const element = scrollElement.value;
+	if (!element) return;
+	const maximum = element.scrollHeight - element.clientHeight;
+	AppFlow.scrollTop = element.scrollTop;
+	AppFlow.scrollRate = maximum > 0 ? element.scrollTop / maximum : 0;
+}
+
+function cancelRestore() {
+	pending = undefined;
+	scrollElement.value?.classList.remove("restoring");
+	observer?.disconnect();
+}
+
+function restore() {
+	const element = scrollElement.value;
+	if (!element || pending === undefined) return;
+	element.scrollTo({ top: pending, behavior: "instant" });
+	updateScroll();
+	if (Math.abs(element.scrollTop - pending) < 2) {
+		cancelRestore();
 	}
 }
-watch(
-	() => AppFlow.backTop,
-	(newVal) => {
-		if (newVal) {
-			scrollElement.value?.scrollTo({ top: 0, behavior: "smooth" });
-			AppFlow.backTop = false;
-		}
+
+const removeHook = router.afterEach(async (to, from, failure) => {
+	const element = scrollElement.value;
+	if (failure || !element) return;
+	const nextEntry = historyEntry();
+	const sameEntry = currentEntry === nextEntry;
+	if (sameEntry && to.name === "home" && from.name === "home" && to.query.tab === from.query.tab) return;
+	if (currentEntry && !sameEntry) {
+		if (positions.size >= 100) positions.delete(positions.keys().next().value!);
+		positions.set(currentEntry, element.scrollTop);
 	}
-);
+	cancelRestore();
+	currentEntry = nextEntry;
+	pending = sameEntry ? 0 : (positions.get(nextEntry) ?? 0);
+	element.classList.add("restoring");
+	await nextTick();
+	if (route.fullPath !== to.fullPath) return;
+	if (routeContent.value?.firstElementChild) {
+		observer?.observe(routeContent.value.firstElementChild);
+	}
+	restore();
+});
+
+onMounted(() => {
+	// Vue Router's document restoration does not track this nested container.
+	window.history.scrollRestoration = "manual";
+	currentEntry = historyEntry();
+	observer = new ResizeObserver(restore);
+	sizeObserver = new ResizeObserver(updateScroll);
+	if (scrollElement.value && routeContent.value) {
+		sizeObserver.observe(scrollElement.value);
+		sizeObserver.observe(routeContent.value);
+	}
+});
+onUnmounted(() => {
+	removeHook();
+	sizeObserver?.disconnect();
+	cancelRestore();
+});
+
+watch(() => AppFlow.backTop, (requested) => {
+	if (requested) {
+		cancelRestore();
+		scrollElement.value?.scrollTo({ top: 0, behavior: "smooth" });
+		AppFlow.backTop = false;
+	}
+});
 </script>
 
-<style scoped lang="scss"></style>
+<style scoped>
+.profile-scroll {
+	scroll-snap-type: y proximity;
+}
+.restoring {
+	scroll-snap-type: none;
+}
+@media (max-width: 900px), (pointer: coarse) {
+	.profile-scroll { scroll-snap-type: none; }
+}
+@media (prefers-reduced-motion: reduce), (max-height: 36rem) {
+	.profile-scroll {
+		scroll-snap-type: none;
+	}
+}
+</style>

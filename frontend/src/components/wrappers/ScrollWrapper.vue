@@ -42,4 +42,7 @@ const scrollStyle = computed(() => {
 .detail_box {
   scrollbar-gutter: stable;
 }
+@media (pointer: coarse) {
+  .detail_box { overflow-y: auto; }
+}
 </style>

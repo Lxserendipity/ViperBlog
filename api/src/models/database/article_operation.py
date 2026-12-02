@@ -1,33 +1,21 @@
-from operator import truediv
-
-import pymysql
-from dbutils.pooled_db import PooledDB
 from pymysql import DatabaseError
 from datetime import datetime
 
+from sqlalchemy import Boolean, Column, Integer, String, DateTime, ForeignKey, INT, Index, case, func, literal_column, or_
 from sqlalchemy.exc import SQLAlchemyError
+from sqlalchemy.orm import relationship
 
-from .user_operation import Base, UserAuth, UserNotFoundError
-from sqlalchemy import Column, Integer, String, DateTime, ForeignKey, create_engine, INT
-from sqlalchemy.orm import declarative_base, relationship, sessionmaker
+from .base import Base, SessionLocal
+from .feed_revision import bump_feed_revision
+from .user_operation import (
+    ADMIN_PERMISSION_LEVEL, TITLE_OFFICIAL, UserAuth, UserFollow, UserNotFoundError, UserProfile, can_manage_target,
+    require_owner_or_admin, title_info,
+)
+
 
 class ArticleNotFoundError(Exception):
     pass
 
-pool = PooledDB (
-    blocking=True,
-    mincached = 5,
-    maxcached = 10,
-    maxconnections = 15,
-    host = "127.0.0.1",
-    port = 3306,
-    user = "root",
-    password = "15935724685",
-    database = "forum",
-    ping = 1,
-    charset = 'utf8mb4',
-    creator=pymysql
-)
 
 class Article(Base):
     __tablename__ = "articles"
@@ -35,130 +23,144 @@ class Article(Base):
     ArticleId = Column(Integer, primary_key=True, autoincrement=True)  # 主键，自增
     Title = Column(String(30), nullable=False)                         # 标题
     AuthorUUID = Column(String(255), ForeignKey("user_auth.UUID"), nullable=False)  # 作者UUID
-    PublishedDateTime = Column(DateTime, nullable=False)               # 发布时间
-    Category = Column(String(255), default="未分类")                   # 分类
+    PublishedDateTime = Column(DateTime, nullable=False, server_default=func.now())               # 发布时间
+    Category = Column(String(255), default="未分类", server_default="未分类")                   # 分类
+    IsAnnouncement = Column(Boolean, nullable=False, server_default="0")
+    CreatedAsAnnouncement = Column(Boolean, nullable=False, server_default="0")
     Tags = Column(String(255))                                         # 标签（建议后续拆分成多对多表）
-    Summary = Column(String(300), nullable=False)                      # 摘要
+    Summary = Column(String(200), nullable=False)                      # 摘要
     URL = Column(String(255), nullable=False)                          # 文章链接
-    UpdateDateTime = Column(DateTime, nullable=False)                  # 更新时间
+    UpdateDateTime = Column(DateTime, nullable=False, server_default=func.now())                  # 更新时间
     CoverLink = Column(String(255), nullable=False)                    # 封面链接
     ReadingTime = Column(INT, nullable=False)
     # 关系映射（假设有 UserAuth 表）
     author = relationship("UserAuth", backref="articles")
 
+    __table_args__ = (
+        Index('ix_articles_published', 'PublishedDateTime', 'ArticleId'),
+        Index('ix_articles_author_published', 'AuthorUUID', 'PublishedDateTime', 'ArticleId'),
+    )
+
     def __repr__(self):
         return f"<Article(ArticleId={self.ArticleId}, Title='{self.Title}', AuthorUUID='{self.AuthorUUID}')>"
 
-engine = create_engine('mysql+pymysql://root:15935724685@127.0.0.1/forum')
-SessionLocal = sessionmaker(bind=engine)
-Base.metadata.create_all(engine)
+def _serialize_article(article):
+    """列表接口统一的文章序列化。
+
+    原来三个函数各自内嵌一份一模一样的 serialize_article，
+    其中推荐接口那份写的是 `article.Tags.split(",")`，Tags 允许为 NULL，
+    一篇没有标签的文章就会让整个首页接口 500。这里统一并做空值保护。
+    """
+    return {
+        'articleId': article.ArticleId,
+        'title': article.Title,
+        'publishedDate': article.PublishedDateTime.strftime("%b %d, %Y"),
+        'category': article.Category,
+        'tags': article.Tags.split(",") if article.Tags else [],
+        'summary': article.Summary,
+        'coverLink': article.CoverLink,
+        'readingTime': article.ReadingTime,
+    }
 
 
+def get_article_feed(feed, page, limit, user_uuid=None, query=''):
+    if feed == 'search' and not query:
+        return [], 0
+    with SessionLocal() as session:
+        articles = session.query(
+            Article, UserAuth.Username, UserAuth.Nickname, UserProfile.AvatarLink,
+            UserProfile.Title, UserProfile.TitleType,
+        ).join(Article.author).outerjoin(UserProfile, UserProfile.UUID == Article.AuthorUUID)
+        date = Article.PublishedDateTime
+        if feed in ('recommendations', 'followings') and user_uuid:
+            followed = session.query(UserFollow).filter(
+                UserFollow.FromUUID == user_uuid, UserFollow.ToUUID == Article.AuthorUUID,
+            ).exists()
+            if feed == 'followings':
+                articles = articles.filter(followed)
+            else:
+                # Followed authors get a three-day lead. The score is time-independent for a given snapshot.
+                date = case((followed, func.timestampadd(literal_column('DAY'), 3, date)), else_=date)
+        if feed == 'official':
+            articles = articles.filter(Article.IsAnnouncement.is_(True), or_(
+                UserProfile.TitleType == TITLE_OFFICIAL,
+                Article.CreatedAsAnnouncement.is_(True) & (UserAuth.PermissionLevel >= ADMIN_PERMISSION_LEVEL),
+            ))
+        if feed == 'search':
+            for term in query.split():
+                articles = articles.filter(or_(*(
+                    field.contains(term, autoescape=True) for field in (Article.Title, Article.Summary, Article.Tags)
+                )))
+        total = articles.count() if limit is not None else None
+        articles = articles.order_by(date.desc(), Article.ArticleId.desc())
+        if limit is not None:
+            articles = articles.offset((page - 1) * limit).limit(limit)
+        rows = [
+            {
+                **_serialize_article(article),
+                'publishedAt': article.PublishedDateTime.isoformat(),
+                'authorUsername': username,
+                'authorNickname': nickname or username,
+                'authorAvatarLink': avatar,
+                'authorTitle': title,
+                'authorTitleType': title_type or 'normal',
+            }
+            for article, username, nickname, avatar, title, title_type in articles
+        ]
+        return rows, len(rows) if total is None else total
 
-def get_recommendations_base_info(step, UUID = None):
-    def serialize_article(article):
-        return {
-            'articleId': article.ArticleId,  # 主键，自增
-            'title': article.Title,  # 标题
-            'publishedDate': article.PublishedDateTime.strftime("%b %d, %Y"),
-            'category': article.Category,
-            'tags': article.Tags.split(","),
-            'summary': article.Summary,
-            'coverLink': article.CoverLink,
-            'readingTime': article.ReadingTime
-        }
-
-    Session = SessionLocal()
-    article_query = Session.query(Article).all()
-    if article_query is None:
-        raise DatabaseError
-    article_list = [serialize_article(article) for article in article_query]
-    Session.commit()
-    Session.close()
-    return article_list
 
 def get_author_UUID(article_id):
     Session = SessionLocal()
-    article_query = Session.query(Article).filter(Article.ArticleId == article_id).first()
-    UUID = article_query.author.UUID
-    Session.commit()
-    Session.close()
-    return UUID
-
-def get_following_articles(UUID):
-    Session = SessionLocal()
-
-    def serialize_article(post):
-        return {
-            'articleId': post.ArticleId,
-            'title': post.Title,
-            'publishedDate': post.PublishedDateTime.strftime("%b %d, %Y"),
-            'category': post.Category,
-            'tags': post.Tags.split(",") if post.Tags else [],
-            'summary': post.Summary,
-            'coverLink': post.CoverLink,
-            'readingTime': post.ReadingTime
-        }
-    user_info = Session.query(UserAuth).filter(UserAuth.UUID == UUID).first()
-    following_UUID_list = [follow.ToUUID for follow in user_info.following]
-
-    result = []
-    for f_uuid in following_UUID_list:
-        # 查询该用户的所有文章
-        articles = Session.query(Article).filter(Article.AuthorUUID == f_uuid).all()
-        article_list = [serialize_article(post) for post in articles]
-        target_user_info = Session.query(UserAuth).filter(UserAuth.UUID == f_uuid).first()
-        result.append({
-            "nickname": target_user_info.Nickname,
-            "username": target_user_info.Username,
-            "avatarLink": target_user_info.profile.AvatarLink,
-            "postList": article_list
-        })
-    # 查询这些人发布的文章
-    article_query = Session.query(Article).filter(Article.AuthorUUID.in_(following_UUID_list)).all()
-    article_list = [serialize_article(post) for post in article_query]
-
-    Session.commit()
-    Session.close()
-    return article_list
+    try:
+        article_query = Session.query(Article).filter(Article.ArticleId == article_id).first()
+        # 原实现直接取 article_query.author.UUID，文章不存在时抛
+        # AttributeError 而不是 ArticleNotFoundError，调用方无法正确处理
+        if article_query is None:
+            raise ArticleNotFoundError
+        return article_query.AuthorUUID
+    finally:
+        Session.close()
 
 def get_user_articles(target_username):
     Session = SessionLocal()
-    def serialize_article(post):
-        return {
-            'articleId': post.ArticleId,
-            'title': post.Title,
-            'publishedDate': post.PublishedDateTime.strftime("%b %d, %Y"),
-            'category': post.Category,
-            'tags': post.Tags.split(",") if post.Tags else [],
-            'summary': post.Summary,
-            'coverLink': post.CoverLink,
-            'readingTime': post.ReadingTime
-        }
-    user_info = Session.query(UserAuth).filter(UserAuth.Username == target_username).first()
-    if user_info is None:
+    try:
+        user_info = Session.query(UserAuth).filter(UserAuth.Username == target_username).first()
+        if user_info is None:
+            raise UserNotFoundError
+
+        article_query = (
+            Session.query(Article)
+            .filter(Article.AuthorUUID == user_info.UUID)
+            .order_by(Article.PublishedDateTime.desc(), Article.ArticleId.desc())
+            .all()
+        )
+        return [_serialize_article(post) for post in article_query]
+    finally:
         Session.close()
-        raise UserNotFoundError
 
-    article_query = Session.query(Article).filter(Article.AuthorUUID == user_info.UUID).all()
-    article_list = [serialize_article(post) for post in article_query]
+def get_the_article_details(article_id, requester_uuid=None):
+    """文章详情。requester_uuid 用于判断当前访问者是否已关注作者。
 
-    Session.commit()
-    Session.close()
-    return article_list
-
-def get_the_article_details(article_id):
+    原实现的判断写成
+        any(f.FromUUID == article_query.AuthorUUID for f in article_query.author.followers)
+    即"作者是否关注了自己"，与访问者无关，因此 is_following 永远是 False
+    （除非用户自己关注自己）。现在改为与访问者 UUID 比较。
+    """
     Session = SessionLocal()
     try:
         article_query = Session.query(Article).filter(Article.ArticleId == article_id).first()
         if article_query is None:
             raise ArticleNotFoundError
+        is_following = bool(requester_uuid) and Session.get(UserFollow, (requester_uuid, article_query.AuthorUUID)) is not None
+        requester = Session.get(UserAuth, requester_uuid) if requester_uuid else None
         data = {
             'authorInfo': {
+                **title_info(article_query.author.profile),
                 'authorNickname': article_query.author.Nickname,
                 'authorUsername': article_query.author.Username,
                 'authorAvatarLink': article_query.author.profile.AvatarLink,
-                'is_following': any(f.FromUUID == article_query.AuthorUUID for f in article_query.author.followers)
+                'is_following': is_following
             },
             'articleInfo': {
                 'articleId': article_query.ArticleId,
@@ -170,12 +172,19 @@ def get_the_article_details(article_id):
                 'URL': article_query.URL,
                 'updateDataTime': article_query.UpdateDateTime.strftime("%Y年%m月%d日 %H:%M:%S"),
                 'coverLink': article_query.CoverLink,
-                'readingTime': article_query.ReadingTime
+                'readingTime': article_query.ReadingTime,
+                'canManage': requester is not None and can_manage_target(
+                    requester_uuid, requester.PermissionLevel, article_query.author
+                ),
             }
         }
-        Session.commit()
         return data
 
+    # ArticleNotFoundError 必须先于 Exception 捕获后原样抛出：
+    # 原实现只有 `except Exception` 一条分支，会把"文章不存在"
+    # 转换成 DatabaseError，于是访问已删除的文章返回 500 而不是 404。
+    except ArticleNotFoundError:
+        raise
     except Exception as e:
         Session.rollback()
         print(f"数据库查询出错: {e}")
@@ -185,15 +194,15 @@ def get_the_article_details(article_id):
         Session.close()
 
 def article_exist(article_id):
+    # 原实现没有 finally，走 except 分支时会话不会被关闭，
+    # 连接一直挂在池上不释放，接口被频繁调用后连接池会被耗尽
     Session = SessionLocal()
     try:
-        article_query = Session.query(Article).filter(Article.ArticleId == article_id).first()
-        if article_query:
-            return True
-        else:
-            return False
-    except:
+        return Session.query(Article).filter(Article.ArticleId == article_id).first() is not None
+    except SQLAlchemyError:
         return False
+    finally:
+        Session.close()
 
 def create_article(article_info, author_uuid):
     Session = SessionLocal()
@@ -208,7 +217,7 @@ def create_article(article_info, author_uuid):
             AuthorUUID=author_uuid,
             PublishedDateTime=datetime.now(),
             Category=article_info.get('category', "未分类"),
-            Tags=",".join(article_info.get('tags', [])),
+            Tags=",".join(article_info.get('tags') or []),
             Summary=article_info['summary'],
             URL=article_info['URL'],
             UpdateDateTime=datetime.now(),
@@ -217,6 +226,8 @@ def create_article(article_info, author_uuid):
         )
 
         Session.add(new_article)
+        Session.flush()
+        bump_feed_revision(Session)
         Session.commit()
         return {"articleId": new_article.ArticleId}
 
@@ -227,42 +238,53 @@ def create_article(article_info, author_uuid):
     finally:
         Session.close()
 
-def update_article(article_info, article_id):
+def update_article(article_info, article_id, *, actor_uuid):
     Session = SessionLocal()
     try:
-        article_query = Session.query(Article).filter(Article.ArticleId == article_id).first()
+        article_query = Session.get(Article, article_id, with_for_update=True)
         if article_query is None:
-            Session.close()
             raise ArticleNotFoundError
+        _check_article_writer(Session, actor_uuid, article_query)
 
         # 更新字段
         article_query.Title = article_info['title']
         article_query.Category = article_info.get('category', "未分类")
-        article_query.Tags = ",".join(article_info.get('tags', []))
+        article_query.Tags = ",".join(article_info.get('tags') or [])
         article_query.Summary = article_info['summary']
         article_query.URL = article_info['URL']
         article_query.UpdateDateTime = datetime.now()
         article_query.CoverLink = article_info['coverLink']
         article_query.ReadingTime = article_info['readingTime']
 
+        Session.flush()
+        bump_feed_revision(Session)
         Session.commit()
         return {"articleId": article_query.ArticleId}
 
-    except Exception as e:
+    except SQLAlchemyError:
         Session.rollback()
-        print(f"修改文章失败: {e}")
-        raise DatabaseError
+        raise
     finally:
         Session.close()
 
-def delete_article(article_id: int) -> None:
+def _check_article_writer(session, actor_uuid, article):
+    owner = session.get(UserAuth, article.AuthorUUID, with_for_update=True)
+    if owner is None:
+        raise UserNotFoundError
+    require_owner_or_admin(session, actor_uuid, owner)
+
+
+def delete_article(article_id: int, *, actor_uuid) -> None:
 
     Session = SessionLocal()
     try:
-        article = Session.query(Article).filter(Article.ArticleId == article_id).first()
+        article = Session.get(Article, article_id, with_for_update=True)
         if not article:
             raise ArticleNotFoundError
+        _check_article_writer(Session, actor_uuid, article)
         Session.delete(article)
+        Session.flush()
+        bump_feed_revision(Session)
         Session.commit()
     except SQLAlchemyError as e:
         Session.rollback()

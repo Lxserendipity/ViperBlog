@@ -6,11 +6,11 @@
     >
       <div class="fixed inset-0 z-40" @click="exitUserOp"></div>
       <transition name="login-menu" appear>
-        <div v-if="UserOpInnerBox">
+        <div v-if="UserOpInnerBox" class="w-max max-w-[calc(100vw-1rem)] min-w-0">
           <transition name="login-panel" mode="out-in">
             <div
               :key="AppFlow.whichUserOp"
-              class="max-w-mg max-h-md relative z-50 rounded-2xl bg-white shadow-2xl"
+              class="relative z-50 max-h-[calc(100dvh-1rem)] max-w-full overflow-y-auto rounded-2xl bg-white shadow-2xl"
             >
               <component :is="whichUserOpComponent" />
             </div>
@@ -25,7 +25,7 @@
 import { computed, ref, watch } from "vue";
 import Login from "./Login.vue";
 import Register from "./Register.vue";
-import Retrieve from "./Retrieve.vue";
+import EmailAccountForm from "./EmailAccountForm.vue";
 import ResetPassword from "./ResetPassword.vue";
 import { storeToRefs } from "pinia";
 import TwoFactorAuth from "./TwoFactorAuth.vue";
@@ -40,6 +40,7 @@ watch(whichUserOp, switch_store);
 
 const PageList = [
   "Login",
+  "EmailLogin",
   "Register",
   "Retrieve",
   "ResetPassword",
@@ -68,8 +69,9 @@ const whichUserOpComponent = computed(() => {
       return Login;
     case "Register":
       return Register;
+    case "EmailLogin":
     case "Retrieve":
-      return Retrieve;
+      return EmailAccountForm;
     case "ResetPassword":
       return ResetPassword;
     case "TwoFactorAuth":
@@ -81,6 +83,13 @@ const whichUserOpComponent = computed(() => {
 </script>
 
 <style scoped lang="scss">
+@media (max-width: 640px) {
+  :deep(.cs-form), :deep(.cs-form input), :deep(.cs-form textarea) { min-width: 0; max-width: 100%; }
+  :deep(.cs-form__email), :deep(.cs-form__password), :deep(.cs-form__username) { width: 100%; }
+  :deep(.p-8) { padding: 1rem; }
+  :deep(.w-80) { max-width: 100%; }
+}
+
 .login-enter-from,
 .login-leave-to {
   opacity: 0;

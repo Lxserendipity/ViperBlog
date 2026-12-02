@@ -1,7 +1,7 @@
 <template>
-	<div class="h-full w-full text-white">
+	<div class="min-h-full w-full text-white">
 		<!-- 上框架 -->
-		<div class="h-auto w-full bg-gray-900 px-65 pt-30">
+		<div class="article-hero h-auto w-full bg-gray-900 px-65 pt-30">
 			<div class="grid grid-row-1 grid-cols-[auto_auto] w-full">
 				<!-- tool -->
 				<div
@@ -27,10 +27,7 @@
 					</div>
 				</div>
 				<div
-					v-if="
-						articleData.authorInfo.authorUsername == GUInfo.username ||
-						GUInfo.permissionLevel >= 50
-					"
+					v-if="articleData.articleInfo.canManage"
 					class="inline-flex h-9 items-center justify-end "
 				>
 					<button
@@ -44,7 +41,7 @@
 				</div>
 			</div>
 			<!-- <div class="grid h-full w-full grid-cols-1 grid-rows-[auto_auto_auto]"> -->
-			<div class="mb-10 pt-20 text-[70px] leading-tight">
+			<div class="article-heading mb-10 pt-20 text-[70px] leading-tight break-words">
 				{{ articleData.articleInfo.title }}
 			</div>
 			<div>
@@ -59,7 +56,7 @@
 						{{ tag }}
 					</span>
 				</div>
-				<div class="mt-10 flex justify-between">
+				<div class="article-meta mt-10 flex justify-between">
 					<!-- 用户组件，要加关注按钮和点击跳转 -->
 					<div>
 						<div
@@ -76,6 +73,7 @@
 							<div class="ml-3">
 								<div class="text-md font-semibold">
 									{{ articleData.authorInfo.authorNickname }}
+									<UserTitle :title="articleData.authorInfo.title" :title-type="articleData.authorInfo.titleType" />
 								</div>
 								<div class="text-sm text-gray-500">
 									@{{ articleData.authorInfo.authorUsername }}
@@ -130,7 +128,7 @@
 		</div>
 
 		<div
-			class="mx-65 mt-20 grid min-h-100 grid-cols-[minmax(0,1fr)_260px] justify-between gap-15 overflow-hidden pb-30 text-black"
+			class="article-body mx-auto mt-20 grid min-h-100 grid-cols-[minmax(0,1fr)_260px] justify-between gap-15 overflow-hidden pb-30 text-black"
 			id="article-content"
 		>
 			<!-- <div v-html="content" class="markdown-body"></div> -->
@@ -175,10 +173,12 @@
 </template>
 
 <script setup lang="ts">
-import { computed, nextTick, onMounted, ref, watch, type CSSProperties } from "vue";
+import { computed, nextTick, onMounted, onUnmounted, ref, watch, type CSSProperties } from "vue";
 import { useRoute, useRouter } from "vue-router";
 import { getArticleDetails } from "../api/Article";
 import { useStores } from "../pinia/Stores";
+import UserTitle from "../components/profile/UserTitle.vue";
+import type { UserTitle as TitleData } from "../api/Admin";
 import ScrollWrapper from "../components/wrappers/ScrollWrapper.vue";
 import { md } from "../service/MarkdownIt";
 import { isFollowingUser } from "../service/UserFollowHandler";
@@ -187,6 +187,8 @@ import "md-editor-v3/lib/style.css";
 import "highlight.js/styles/stackoverflow-light.css";
 
 const activeId = ref("");
+let headingObserver: IntersectionObserver | undefined;
+let mounted = true;
 
 const tocTop = ref(0);
 const tocLeft = ref(0);
@@ -213,6 +215,8 @@ const articleData = ref({
 		authorUsername: "",
 		authorAvatarLink: "Recources",
 		is_following: false,
+		title: null as TitleData["title"],
+		titleType: "normal" as TitleData["titleType"],
 	},
 	articleInfo: {
 		articleId: 0,
@@ -225,6 +229,7 @@ const articleData = ref({
 		updateDataTime: "YY-MM-DD HH:MM:SS",
 		coverLink: "",
 		readingTime: 20,
+		canManage: false,
 	},
 });
 
@@ -272,7 +277,9 @@ function ArticleDrawer(target: any) {
 
 	target = rendered;
 	nextTick(() => {
-		const observer = new IntersectionObserver(
+		if (!mounted) return;
+		headingObserver?.disconnect();
+		const observer = headingObserver = new IntersectionObserver(
 			(entries) => {
 				entries.forEach((entry) => {
 					if (entry.isIntersecting) {
@@ -295,7 +302,7 @@ function ArticleDrawer(target: any) {
 		if (el2) {
 			const rect = el2.getBoundingClientRect();
 			tocMove.value = rect.top - 70;
-			console.log(tocMove.value);
+
 		}
 	});
 	return target;
@@ -318,18 +325,15 @@ async function getArticleData(ID: string) {
 		content.value = ArticleDrawer(content.value);
 		md.render(content.value);
 	} catch (error: any) {
-		const code = error.response.data.code;
+		const code = error?.response?.data?.code;
 		if (code == 500103) {
 			MBox.useMsgBox("Error", "数据库错误", "请联系管理员");
 		}
 	}
 }
 
-onMounted(() => {
-	getArticleData(targetArticleID.value);
-
-	// window.addEventListener("resize", handleResize);
-});
+onMounted(() => void getArticleData(targetArticleID.value));
+onUnmounted(() => { mounted = false; headingObserver?.disconnect(); });
 watch(
 	() => AppFlow.scrollTop,
 	(newVal: number) => {
@@ -341,6 +345,25 @@ watch(
 	}
 );
 </script>
+
+<style scoped lang="scss">
+.article-body { width: min(calc(100% - 3rem), 68rem); }
+.article-body .markdown-body { min-width: 0; width: min(100%, 44rem); margin-inline: auto; }
+
+@media (max-width: 1199px) {
+	.article-hero { padding-inline: clamp(1rem, 5vw, 8rem); }
+	.article-heading { padding-top: 2rem; font-size: clamp(2rem, 7vw, 4.375rem); }
+	.article-body { gap: 2rem; }
+}
+@media (max-width: 900px), (pointer: coarse) {
+	.article-hero { padding-top: 5rem; }
+	.article-meta { flex-wrap: wrap; align-items: center; gap: 0.75rem; }
+	.article-meta button { margin-inline-start: 0.5rem; }
+	.article-body { width: min(calc(100% - 2rem), 44rem); grid-template-columns: minmax(0, 1fr); margin-top: 2rem; }
+	#toc { display: none; }
+	.markdown-body { overflow-wrap: anywhere; }
+}
+</style>
 
 <style lang="scss">
 .markdown-body {
